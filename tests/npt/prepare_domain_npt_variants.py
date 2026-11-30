@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build sparse NEP5/typewise/ZBL local-NPT differential fixtures.
+"""Build sparse NEP4/typewise/ZBL local-NPT differential fixtures.
 
 Reuse MPI domain boundary geometries and registered long-NVE potential transforms.
 These are deterministic short contracts, not thermodynamic evidence.
@@ -57,7 +57,7 @@ def main():
                    'C 28.5 12 12 0.002 0 0', 'C 79.5 3 12 -0.004 0 0',
                    'C 2 3 12 0.003 0 0', 'C 8.5 3 12 -0.002 0 0'])
     fixtures = {
-        'nep5': (chain, transform['nep5_equivalent'](carbon)),
+        'nep4': (chain, carbon),
         'typewise': (mixed(mpi_cases.WATER_VARIANT_MODEL), typewise),
         'zbl': (mixed(mpi_cases.BTO_VARIANT_MODEL), bto),
         'flexible-zbl': (mixed(mpi_cases.BTO_VARIANT_MODEL), transform['flexible_zbl_equivalent'](bto)),

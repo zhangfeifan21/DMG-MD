@@ -6,11 +6,13 @@
 
 ## 可以先做的工作
 
-01 已交付三套[冻结输入](../../tests/npt/public_inputs/README.md)。04 可迁移参考并做校准，05 可验证计时器，06–08 可从短输入核验引擎。02 已完成通用失格拒绝，03 已用 `rebuild` 和 `affine` 验证局部变盒、输出及六种跨卡数重启方向。[03 验收记录](../../docs/status/validation/domain-npt-validation.md#local-box-restart-20261127)15 的接口设计、22 的 CLI 和 23 的许可清单也可开始。15 结单时须有 04 在同一候选上的 smoke。
+01 已交付三套[冻结输入](../../tests/npt/public_inputs/README.md)。04 已统一参考并通过单卡 smoke，05 已验证计时器，06–08 可从短输入核验引擎。02 已完成通用失格拒绝，03 已用 `rebuild` 和 `affine` 验证局部变盒、输出及六种跨卡数重启方向。[03 验收记录](../../docs/status/validation/domain-npt-validation.md#local-box-restart-20261127)
+
+15 的接口设计、22 的 CLI 和 23 的许可清单也可开始。15 结单时须有 04 在同一候选上的 smoke。
 
 09 在 01、02 后逐材料登记先导并作正式 SCR 判定。03 的分派回归、05 的计量验证和 09 的三份 `PASS` 齐备后，13 先做内部对照和必要的调试，选出并复验普通多卡 NPT 的生产默认策略。10、11、12 随后用同一最终候选和各自的引擎先导结果做外部对标。每批独占 4 × L20，可比格须有实测，不适用格须有原因和日志。14 汇合三项报告、强扩展与科学证据，交付可复现的试用作业。
 
-04 的 smoke 通过后，20 负责四卡 nightly、旧结果归档及 L20 截至 P4 的独立 release 记录。21 到机后在同一台八卡机、同一份候选二进制上跑完整 release，包括 P=1/2/4。25 的碳短程记录已保留，新增的三材料四引擎同卡数 NVE 表依赖 01 的冻结快照和 05 的计量。该表单列交给 26。26 核对候选源码包、L20 试用与计时和八卡正确性证据，最后由 27 的维护者签署。
+04 已交付[校准与单卡 smoke](../../docs/status/validation/baseline-results.md#l20-smoke-20261127)。20 负责四卡 nightly、旧结果归档及 L20 截至 P4 的独立 release 记录。21 到机后在同一台八卡机、同一份候选二进制上跑完整 release，包括 P=1/2/4。25 的碳短程记录已保留，新增的三材料四引擎同卡数 NVE 表依赖 01 的冻结快照和 05 的计量。该表单列交给 26。26 核对候选源码包、L20 试用与计时和八卡正确性证据，最后由 27 的维护者签署。
 
 ## 单节点试用、科学验证与性能
 
@@ -19,7 +21,7 @@
 | [01 冻结碳、水、铜三套公开输入](issues/01-public-equilibrated-inputs.md) | 已完成，三材料四引擎留出终验通过 |
 | [02 实现生产多卡分派与启动拒绝](issues/02-production-domain-routing.md) | 无前置，已完成 |
 | [03 验证变盒、输出与跨卡重启](issues/03-box-output-cross-rank-restart.md) | 02 已完成，本单双卡、四卡验收通过 |
-| [04 统一长短程参考并恢复 100 步 smoke](issues/04-long-reference-smoke.md) | 可开工 |
+| [04 统一长短程参考并恢复 100 步 smoke](issues/04-long-reference-smoke.md) | 已完成，30 轮校准与完整七例 smoke 通过 |
 | [05 用短作业验证配对计时](issues/05-paired-job-timing.md) | 已完成，三个区组的六个真实短作业均有效，原始记录复算通过 |
 | [06 普通 GPUMD 同卡数 NPT 先导](issues/06-gpumd-matched-npt-pilot.md) | 可开工 |
 | [07 LAMMPS/KOKKOS/NEP 同卡数 NPT 先导](issues/07-lammps-kokkos-nep-npt-pilot.md) | 可开工 |
@@ -40,7 +42,7 @@
 | [17 C2 交付单卡 LJ](issues/17-c2-single-gpu-lj.md) | 16 |
 | [18 C3 交付单卡 EAM/alloy](issues/18-c3-single-gpu-eam-alloy.md) | 17 |
 | [19 C5 验收势与六种系综的支持矩阵](issues/19-c5-force-ensemble-matrix.md) | 03、18 |
-| [20 恢复四卡 10,000 步 nightly](issues/20-long-nightly-four-gpu.md) | 04 |
+| [20 恢复四卡 10,000 步 nightly](issues/20-long-nightly-four-gpu.md) | 04 已完成，独占四卡后可运行 |
 | [21 完成八卡 100,000 步 release 矩阵](issues/21-long-release-eight-gpu.md) | 20，另需八卡分配 |
 
 ## 部署、补充对照与发布

@@ -8,7 +8,7 @@
 
 用 `DMGMD_DOMAIN_PARTITION=off|serial|verify` 选择分区，默认 `off`。程序拒绝非法值或各 rank 配置不一致的作业。关闭重叠时，`serial` 只在采用局部域分解且全体 rank 确认复用缓存（`confirmed_reuse`）的普通步生效。本步通信须已完成，解包后的坐标须按默认流顺序对后续计算可见。
 
-P1、全量复制模式、段首求力、重建或迁移步、没有内部中心或负责原子的 rank，以及未证明适用的模型，均走完整同步路径（`full`）。支持范围为普通 NEP4/5、NEP-ZBL，且 `model_type=0`、无 B projection。`verify` 使用同一分区，另在同快照跑未分区对照并检查故意填入的无效值（poison）。性能测量应关闭 `verify`。
+P1、全量复制模式、段首求力、重建或迁移步、没有内部中心或负责原子的 rank，以及未证明适用的模型，均走完整同步路径（`full`）。支持范围为NEP4、NEP4-ZBL，且 `model_type=0`、无 B projection。`verify` 使用同一分区，另在同快照跑未分区对照并检查故意填入的无效值（poison）。性能测量应关闭 `verify`。
 
 用 `DMGMD_DOMAIN_OVERLAP=off|wait|poll` 启用重叠，默认 `off`。`wait` 和 `poll` 要求分区为 `serial` 或 `verify`。程序在调度前拒绝非法值和各 rank 不一致的配置。P1 和全量复制模式记录同步 `full` 回退。局部域分解的每个 rank 按各自的内部中心集合 I 选择完整计算或重叠。`DMGMD_OVERLAP_TRACE=0|1` 默认 `0`，只有开启重叠才能启用，且各 rank 必须一致。
 
@@ -261,7 +261,7 @@ warp/block 分析以 32/64 个真实硬件 lane 为组，尾部 padding 为 inac
 `tests/mpi/run_mpi_domain.py --partition-modes off,serial,verify --work-root PATH` 对每个
 rank/backend 执行同输入三模式，要求科学输出逐字节一致，同时保留原 P1 oracle 的 manifest
 容差和逐字段通信记账。新增专用辅助/周期链、skin ghost 进入 cutoff、无迁移 rebuild/多 run，
-并让 NEP5/typewise/flexible/typewise ZBL 实际产生非空 split，禁止全 fallback 冒充通过。
+并让 NEP4 碳辅助链、按类型截断、灵活 ZBL 和按类型 ZBL 实际产生非空 split，禁止全 fallback 冒充通过。
 P1/全量复制关闭路径、空 rank/interior、迁移/restart/输出及 call 1000 继续受检。
 `--cases water,zbl` 可只筛选主矩阵；共同 P1/oracle、fallback 和 timing 门仍执行。
 `--schedule producer` 显式覆盖 O8.5，要求每个实际 split 的五类 launch 为 2/2/1/1/1，

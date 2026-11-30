@@ -28,7 +28,7 @@ O1–O5 的本机阶段及 DMG-MD CPU 绑定已完成。计算重叠实验由[�
 
 带宽按实际描述符维度、边数和布局计量。`Fp` 为 `4*dim` B/center，每条有向边的 partial 含三个 float。减少深层坐标不一定减少总字节。在均匀密度、两侧边界带不重叠且无需去重时，两跳条带每 rank 接收位置量近似为 `24 * 2ρA*d_coord` B/step；实际以 face plan 为准。
 
-验收以现有局部域分解为数值参照。同快照比较逐原子能量、力、全部 virial、邻居、反向边和精确字节；覆盖两跳链、多元素、NEP5、ZBL、P2 两面同 peer、周期、空 rank、迁移、多 run 段和 restart，再运行 baseline、MPI 与 long_nve。
+验收以现有局部域分解为数值参照。同快照比较逐原子能量、力、全部 virial、邻居、反向边和精确字节；覆盖NEP4 碳两跳链、多元素、ZBL、P2 两面同 peer、周期、空 rank、迁移、多 run 段和 restart，再运行 baseline、MPI 与 long_nve。
 
 先实现同步版本，再单独评估通信重叠。具体的中间场交换和力汇总方向仍待确认。
 

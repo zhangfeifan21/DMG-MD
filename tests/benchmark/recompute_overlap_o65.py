@@ -55,8 +55,16 @@ def gates(root):
         if digest(root/(name+'.log'))!=sha256:
             raise ValueError('diagnostic gate log changed: '+name)
     long=load(root/'long-nve.json')
-    expected_cases={'carbon_crystal','dense_water','batio3_zbl','carbon_nep5',
-        'dense_water_typewise_cutoff','batio3_flexible_zbl','batio3_typewise_zbl_cutoff'}
+    manifest_name = 'tests/long_nve/manifest.json'
+    if manifest_name in frozen['sources']:
+        manifest_path = root / 'source' / manifest_name
+        if digest(manifest_path) != frozen['sources'][manifest_name]:
+            raise ValueError('frozen nightly manifest changed')
+        expected_cases = set(load(manifest_path)['profiles']['nightly']['cases'])
+    else:
+        # Historical O6.5 evidence predates the frozen copy of the nightly manifest.
+        expected_cases = {'carbon_crystal', 'dense_water', 'batio3_zbl', 'carbon_nep5',
+                          'dense_water_typewise_cutoff', 'batio3_flexible_zbl', 'batio3_typewise_zbl_cutoff'}
     if long['candidate_sha256']!=frozen['binaries']['dmg-md-diagnostic'] or long['completed_configs']!=42 or long['total_configs']!=42 or set(long['cases'])!=expected_cases:
         raise ValueError('nightly contract differs')
     if 'Skipped' in (root/'ctest-gpu.log').read_text(): raise ValueError('GPU CTest was skipped')

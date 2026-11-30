@@ -12,7 +12,7 @@
 | GPUMD-WPE（GPUMD + WPE） | GPUMD 宿主 `a0e55bc`，Wisevolve Potential Engine 1.0.0，Modern CUDA 12.8.1 发行库和 v1.0.0 集成层 | WPE 固定单卡，核对作业日志中的 Wisevolve 引擎标记 |
 | LAMMPS + KOKKOS + NEP | 22 Jul 2025 Update 4（`611ca3b7`），MatPL `21fabf34`，KOKKOS 4.6.2，CUDA/OpenMP，double | 与 DMG-MD 使用相同卡数，核对实际使用的 `matpl/nep/kk` 与每个 rank 的 GPU |
 
-表中版本描述本次实验环境。其他安装可直接参加计时，报告注明实际使用的版本和可执行文件。计时入口从指定路径或 `PATH` 选取程序，物理工况、执行后端与用卡数决定哪些结果可比。普通 GPUMD 另为短程数值 golden 提供参考，其身份由该套回归的 manifest 管理。[计时命令](../../tests/benchmark/README.md) · [数值基线](golden-test-standard.md)
+表中版本描述本次实验环境。其他安装可直接参加计时，报告注明实际使用的版本和可执行文件。计时入口从指定路径或 `PATH` 选取程序，物理工况、执行后端与用卡数决定哪些结果可比。短程 golden 和长程 NVE/NVT 的 manifest 另行锁定同一份普通 GPUMD 数值参考。[计时命令](../../tests/benchmark/README.md) · [数值基线](golden-test-standard.md)
 
 NVE 短程运行只验证编排。三材料 NPT 分别核验控压算法和取样条件后再作正式比较。[NPT 对标矩阵](../status/performance/npt-benchmarks.md#performance-matrix) · [L20 静态验证](../status/validation/lammps-reference.md#l20-lammps-reference-20261120)
 

@@ -1,6 +1,6 @@
 # 系综与恒温器
 
-普通 NEP4/5 和 NEP-ZBL 可运行 NVE 以及三种 NVT 恒温器。NVE 按力推进坐标和速度。NVT 还根据瞬时动能调节速度。三个恒温器的区别在于何时读取动能、谁保存控制状态，以及能用哪些统计量验证。
+NEP4 和 NEP4-ZBL 可运行 NVE 以及三种 NVT 恒温器。NVE 按力推进坐标和速度。NVT 还根据瞬时动能调节速度。三个恒温器的区别在于何时读取动能、谁保存控制状态，以及能用哪些统计量验证。
 
 恒温器复现的 GPUMD 源码来自 `9d23496e41319b9e2af5221a7df6285387401d1e`。本文于 2026-11-20 核对。L20 短程 golden 使用的参考二进制见[兼容矩阵](compatibility-matrix.md)。实测条件见 [NHC 验收](../status/validation/thermostat-validation.md#nhc-20261102)、[BDP 验收](../status/validation/thermostat-validation.md#bdp-20261102)和[两种并行模式的测试](../status/validation/thermostat-validation.md#thermostat-matrix-20261102)。
 

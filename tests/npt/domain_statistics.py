@@ -196,7 +196,8 @@ def validate_gate_proofs(rng_path, deterministic_path, executable, deep=True):
     rng = json.loads(rng_path.read_text())
     validate_scalar_proof(rng, executable)
     gate = json.loads(deterministic_path.read_text())
-    if (gate.get('schema') != 'dmgmd.domain-npt-deterministic-proof.v2'
+    schema = gate.get('schema')
+    if (schema not in ('dmgmd.domain-npt-deterministic-proof.v2', 'dmgmd.domain-npt-deterministic-proof.v3')
             or gate.get('candidate_sha256') != sha(executable)):
         raise ValueError('invalid deterministic proof identity')
     reports = gate['reports']
@@ -333,10 +334,12 @@ def validate_gate_proofs(rng_path, deterministic_path, executable, deep=True):
                     'empty-off', 'empty-rebuild', 'empty-affine'}
         if names != expected or any(r.get('environment', {}).get('DMGMD_COMM_BACKEND') != backend for r in report['records']):
             raise ValueError('incomplete negative matrix')
+    # Archived v2 proofs used the former NEP5 fixture. New proofs require NEP4.
+    carbon_variant = 'nep5' if schema.endswith('.v2') else 'nep4'
     for ensemble in ('ber', 'scr'):
         report, names = validate_report_artifacts(reports['variants_' + ensemble], executable)
         expected = {f'{fixture}-p{p}-{b}-{m}' for fixture, p, b, m in itertools.product(
-            ('nep5', 'typewise', 'zbl', 'flexible-zbl', 'typewise-zbl'), ranks, backends, modes)}
+            (carbon_variant, 'typewise', 'zbl', 'flexible-zbl', 'typewise-zbl'), ranks, backends, modes)}
         if names != expected: raise ValueError('incomplete potential variants matrix')
         for rec in report['records']:
             stage = Path(reports['variants_' + ensemble]['path']).parent / rec['stage']
@@ -384,7 +387,7 @@ def generate_gate_proofs(args):
     scalar['files_sha256'] = {f'p{p}.{suffix}': sha(scalar_path.parent / f'p{p}.{suffix}')
                               for p in (1, 2, 4) for suffix in ('stdout', 'stderr')}
     rng = {'schema': 'dmgmd.domain-npt-rng-proof.v2', 'candidate_sha256': sha(executable), 'scalar': scalar}
-    deterministic = {'schema': 'dmgmd.domain-npt-deterministic-proof.v2',
+    deterministic = {'schema': 'dmgmd.domain-npt-deterministic-proof.v3',
                      'candidate_sha256': sha(executable), 'reports': reports,
                      'pressure_fixture': {'path': str(args.pressure_fixture.resolve()), 'files_sha256':
                          {n: sha(args.pressure_fixture / n) for n in ('model.xyz', 'nep.txt', 'run.in')}}}

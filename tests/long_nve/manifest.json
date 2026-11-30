@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "reference": {
-    "commit": "9d23496e41319b9e2af5221a7df6285387401d1e",
-    "executable_sha256": "3ab365cc8fccdb979697d5a9b28ff9fe1cb14c89d1e08d2063ac1e5b7786e414"
+    "commit": "11ba6fbdb4d71b2cdb351b39972fa057521585b3",
+    "executable_sha256": "6ab97ed2de95591fd8d2f6e7c86568bc658d8c97b038aa67e0fa2a8e79b9510b"
   },
   "profiles": {
     "smoke": {
@@ -22,7 +22,7 @@
       "backends": ["HostStaged"],
       "sections": ["short", "long", "replay", "restart", "nvt"],
       "cases": [
-        "carbon_crystal", "dense_water", "batio3_zbl", "carbon_nep5",
+        "carbon_crystal", "dense_water", "batio3_zbl", "carbon_nep4",
         "dense_water_typewise_cutoff", "batio3_flexible_zbl",
         "batio3_typewise_zbl_cutoff"
       ]
@@ -44,7 +44,7 @@
       "backends": ["HostStaged", "CudaAware"],
       "sections": ["short", "long", "replay", "restart", "nvt"],
       "cases": [
-        "carbon_crystal", "dense_water", "batio3_zbl", "carbon_nep5",
+        "carbon_crystal", "dense_water", "batio3_zbl", "carbon_nep4",
         "dense_water_typewise_cutoff", "batio3_flexible_zbl",
         "batio3_typewise_zbl_cutoff"
       ]
@@ -66,7 +66,7 @@
       "backends": ["HostStaged", "CudaAware"],
       "sections": ["short", "long", "replay", "restart", "nvt"],
       "cases": [
-        "carbon_crystal", "dense_water", "batio3_zbl", "carbon_nep5",
+        "carbon_crystal", "dense_water", "batio3_zbl", "carbon_nep4",
         "dense_water_typewise_cutoff", "batio3_flexible_zbl",
         "batio3_typewise_zbl_cutoff"
       ]
@@ -345,11 +345,9 @@
         "9": "bae879616c2d42e44811d089a5d1d3f15db18e37923cfcf402e9c19555fd235e"
       }
     },
-    "carbon_nep5": {
+    "carbon_nep4": {
       "base_case": "carbon_crystal",
-      "coverage": "compatibility",
-      "potential_transforms": ["nep5_equivalent"],
-      "potential_sha256": "685fcc2b4eab8fa7e87de3f2112389a54f1940b12df9f276c06b82d0cf60d182"
+      "coverage": "compatibility"
     },
     "dense_water_typewise_cutoff": {
       "base_case": "dense_water",

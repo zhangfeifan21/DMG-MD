@@ -1,9 +1,9 @@
 # GPUMD 短程数值基线
 
 <a id="baseline-20260909"></a>
-## 2026-09-09 初版 golden
+## 单卡回归范围
 
-初版普通 GPUMD 冻结实现为 `9d23496e`。回归覆盖小盒静态求值、大盒短 NVE、含 ZBL 的边界，以及多段 NVT/restart。相同输入用于核对输出文件结构和科学字段。[测试方法与容差来源](../../../tests/baseline/README.md)
+回归覆盖小盒静态求值、大盒短 NVE、含 ZBL 的边界，以及多段 NVT 和重启。两侧使用相同输入核对输出结构和物理量。[字段与容差](../../../tests/baseline/manifest.json)
 
 <a id="l20-baseline-20261120"></a>
 ## 2026-11-20 GPUMD 5.9.1 与候选工作树
@@ -21,6 +21,28 @@ python3 tests/baseline/run_baselines.py --candidate ./build/dmg-md --device 0
 输入、参考身份和容差见[基线配置](../../../tests/baseline/manifest.json)。
 
 <a id="l20-long-nve-reference-gate-20261120"></a>
-## 长程入口
+<a id="l20-smoke-20261127"></a>
+## 2026-11-27 长短程参考统一与单卡 smoke
 
-长程 NVE 仍锁定前一参考版本。长短 manifest 不一致时，运行器在启动 case 前退出。因此，短程迁移通过后，长程参考身份和 release 规模回归仍需单独处理。[长程操作说明](../../../tests/long_nve/README.md)
+长、短程清单共用普通 GPUMD 5.9.1 提交 `11ba6fbdb4d71b2cdb351b39972fa057521585b3`，可执行文件 SHA-256 为 `6ab97ed2de95591fd8d2f6e7c86568bc658d8c97b038aa67e0fa2a8e79b9510b`。候选为源码基线 `baa23b3` 加工单 04 的实现，Release/sm_89 二进制 SHA-256 为 `ae6b39de19f9b44b86dbe0fd7f77b59481f6a06348f6f950de1f3b8097c7ade1`。运行器核验全部 90 个模型哈希。分别代入错误的提交和二进制哈希，两项均在轨迹启动前被拒绝。
+
+| L20 检查 | 结果 |
+| --- | --- |
+| 参考重复性 | 30 轮、每轮 4 个用例和 5 个阶段。13 类物理量共 105,705 次比较，最大绝对差及有定义的最大相对差均为 0。600 份科学输出逐字节匹配 golden。校准原件 SHA-256 为 `5b75a8766ce97ed3d502441cba1e5843af20a81da6f7ae01624a5b58217a40f2` |
+| 短程 golden | 参考自检 4/4，候选按冻结容差通过 4/4 |
+| 单卡 HostStaged、种子 0 | 碳、水、BaTiO₃-ZBL 各运行 NVE 100 步、Berendsen NVT 平衡 20 步后采样 100 步。三套 50 + 50 步重启和每个方向各两帧的构型回放通过。四个短例各完成静态和 10 步轨迹 |
+| 独立重放 | 两个空目录各运行七例，均退出 0。每次 70 个阶段首次通过，两次的 158 份科学输出逐字节一致 |
+| 势兼容 | 两侧直接读取同一冻结 NEP4 碳势。碳短例的 8 份输出与碳主例对应输出逐字节相同。NEP5 和 NEP5-ZBL 在 P1/HostStaged、P4/HostStaged、P4/CudaAware 共 6 次均在输入阶段退出，科学输出数为 0 |
+
+216 原子 NEP4 碳的 19 次 NPT 执行包含一次单卡 Berendsen 与 GPUMD 对照，以及 6 对固定种子的 SCR 重复运行。局部 NPT 的 Berendsen 和 SCR 势变体各通过 60 个组合。恒温器专项通过 30 个配置，MPI 域分解通过 64 个组合。
+
+从仓库根目录复跑 smoke 时，将 `CANDIDATE` 和 `GOLDEN_GPUMD` 指向上列二进制，将 `RESULT_ROOT` 指向新建的空目录。升级参考的顺序见[长程操作说明](../../../tests/long_nve/README.md#升级数值参考)。
+
+```bash
+source ../env/md-mpi.sh
+TMPDIR="$RESULT_ROOT" python3 tests/long_nve/run_long_nve.py \
+  --candidate "$CANDIDATE" --reference "$GOLDEN_GPUMD" --profile smoke \
+  --devices 0 --keep-work --ui plain --report "$RESULT_ROOT/smoke.json"
+```
+
+工单 20 接收校准原件、两次 smoke 的原始检查点与逐文件哈希，负责四卡 nightly 及其通过后的归档。L20 的 P1/P2/P4 release 和工单 21 的完整八卡 release 分别验收。[工单 04 的证据位置](../../../.scratch/v1-release-implementation/issues/04-long-reference-smoke.md#验收结果)

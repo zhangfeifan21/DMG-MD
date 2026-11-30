@@ -2,7 +2,7 @@
 
 两种控压器都在步末按同一因子缩放三个盒长，只适用于正交、全周期盒。`npt_ber` 按压力差调整盒长，常用于预平衡。`npt_scr` 还抽取随机数。解释输出时，需区分采集压力的时刻和提交新盒的时刻。
 
-截至 2026-11-20，默认的全量复制模式已通过 G-B 验收。SCR 统计结果仅覆盖 216 原子 NEP-C 冻结矩阵。局部域分解模式另有[5760 原子实验](domain-npt.md)。NEP5/ZBL 的证据限于[短程 NPT 验收](../status/validation/npt-validation.md#npt-matrix-20261104)。
+截至 2026-11-20，默认的全量复制模式已通过 G-B 验收。SCR 统计结果仅覆盖 216 原子 NEP-C 冻结矩阵。局部域分解模式另有[5760 原子实验](domain-npt.md)。当时的 NEP5 和 ZBL 用例见[短程 NPT 验收](../status/validation/npt-validation.md#npt-matrix-20261104)。
 
 ## 输入和边界
 

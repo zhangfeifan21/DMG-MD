@@ -41,7 +41,7 @@ restart 可从保存的字段按新的 rank 数重建作业。时间、随机数
 <a id="d-006显式支持白名单"></a>
 ## 按已验收范围接受输入（D-006）
 
-当前接受普通 NEP4/5 和 NEP-ZBL，运行 NVE、`nvt_ber`、`nvt_nhc`、`nvt_bdp`，
+当前接受 NEP4 和 NEP4-ZBL，运行 NVE、`nvt_ber`、`nvt_nhc`、`nvt_bdp`，
 以及各向同性正交全周期盒下的 `npt_ber` 与 `npt_scr`。NPT 在 2026-11-04 的 G-B
 验收中使用全量复制，SCR 统计支持限于 216 原子 NEP-C 单节点冻结矩阵。
 2026-11-16 的独立局部实验又验收了 5760 原子 NEP4-C 冻结矩阵。当前仍默认全量复制。

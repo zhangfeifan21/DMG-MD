@@ -64,7 +64,7 @@ python3 tests/thermostats/check_variants.py --candidate "$CANDIDATE" \
 
 `check_protocol.py` 默认测 `nvt_nhc`，示例指定 BDP。`LD_PRELOAD` 探针只包装主机的 2-double `Bcast`，检查各 rank 收到的因子位模式及相对 Berendsen 增加的逐步通信。探针不增加集合通信或 CUDA 操作。
 
-NEP5 与 ZBL 检查沿用长程锁定输入和转换。用运行记录确认实际路由。BaTiO₃ 在 P2 走局部域分解，在 P4 回退全量复制。
+两种碳几何均用长程清单锁定的 NEP4 碳势。BaTiO₃-ZBL 在 P2 走局部域分解，P4 显式选择内部全量复制对照。驱动逐项核对实际路由。
 
 ### 从已通过的结果重启
 

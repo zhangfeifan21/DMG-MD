@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Short NHC/BDP acceptance across NEP5 routes and a locked NEP-ZBL fixture."""
+"""Short NHC/BDP acceptance across NEP4 routes and a locked NEP-ZBL fixture."""
 
 from __future__ import annotations
 
@@ -84,10 +84,9 @@ def load_fixtures() -> tuple[dict, dict, dict, dict]:
     long_manifest = long_nve.load_manifest()
     baseline_manifest = baseline.load_manifest()
 
-    nep5_case = long_nve.profile_case(long_manifest, "smoke", "carbon_nep5")
-    nep5_text = long_nve.generate_potential(nep5_case)
-    long_nve.validate_generated_potential(nep5_case, nep5_text)
     carbon_case = long_nve.profile_case(long_manifest, "smoke", "carbon_crystal")
+    carbon_text = long_nve.generate_potential(carbon_case)
+    long_nve.validate_generated_potential(carbon_case, carbon_text)
     carbon_model = long_nve.generate_model(carbon_case, 0)
     long_nve.validate_generated_model(carbon_case, 0, carbon_model)
 
@@ -103,7 +102,7 @@ def load_fixtures() -> tuple[dict, dict, dict, dict]:
     long_nve.validate_generated_model(zbl_case, 0, zbl_model)
 
     fixtures = {
-        "nep5-carbon-fallback": {
+        "nep4-carbon-fallback": {
             "model": carbon_model,
             "model_sha256": long_nve.text_sha256(carbon_model),
             "model_lock": carbon_case["model_sha256"]["0"],
@@ -111,14 +110,14 @@ def load_fixtures() -> tuple[dict, dict, dict, dict]:
             "geometry": {"cells": carbon_case["cells"], "atoms": carbon_case["atoms"]},
             "dt_fs": float(carbon_case["time_step_fs"]),
             "damping_steps": float(long_manifest["profiles"]["smoke"]["nvt_temperature_coupling"]),
-            "potential": nep5_text,
-            "potential_name": "NEP5",
-            "potential_lock": nep5_case["potential_sha256"],
-            "potential_source": nep5_case["potential"],
+            "potential": carbon_text,
+            "potential_name": "NEP4",
+            "potential_lock": carbon_case["potential_sha256"],
+            "potential_source": carbon_case["potential"],
             "route_case": "fallback",
             "expected_route_by_ranks": {"1": "m1-fallback", "2": "m1-fallback", "4": "m1-fallback"},
         },
-        "nep5-carbon-domain": {
+        "nep4-carbon-domain": {
             "model": domain_model,
             "model_sha256": thermostats.sha(domain_model),
             "model_lock": thermostat_manifest["input_sha256"]["domain"]["1"],
@@ -126,10 +125,10 @@ def load_fixtures() -> tuple[dict, dict, dict, dict]:
             "geometry": {"cells": domain_case["cells"], "box_A": domain_case["box_A"], "atoms": 8 * 18 * 6 * 6},
             "dt_fs": float(carbon_case["time_step_fs"]),
             "damping_steps": float(long_manifest["profiles"]["smoke"]["nvt_temperature_coupling"]),
-            "potential": nep5_text,
-            "potential_name": "NEP5",
-            "potential_lock": nep5_case["potential_sha256"],
-            "potential_source": nep5_case["potential"],
+            "potential": carbon_text,
+            "potential_name": "NEP4",
+            "potential_lock": carbon_case["potential_sha256"],
+            "potential_source": carbon_case["potential"],
             "route_case": "domain",
             "expected_route_by_ranks": {"1": "m1-fallback", "2": "m2a", "4": "m2a"},
         },
@@ -199,6 +198,7 @@ def run_candidate(runner: thermostats.Runner, ensemble: str, fixture_name: str,
         model=fixture["model"],
         run=run_texts[ensemble],
         potential=fixture["potential"],
+        extra_env={"DMGMD_FORCE_M1_REPLICATED": "1" if ranks > 1 and route_case == "fallback" else None},
     )
     record = attach_run_evidence(runner, stage, fixture_name, fixture, ensemble)
     expected_mode = fixture["expected_route_by_ranks"][str(ranks)]
@@ -280,7 +280,7 @@ def run(args: argparse.Namespace) -> int:
         executed: dict[tuple[str, str, int, str], Path] = {}
         for ensemble in ENSEMBLES:
             configurations = []
-            for fixture_name in ("nep5-carbon-fallback", "nep5-carbon-domain"):
+            for fixture_name in ("nep4-carbon-fallback", "nep4-carbon-domain"):
                 fixture = fixtures[fixture_name]
                 configurations.append((fixture_name, fixture, 1, "HostStaged"))
                 for ranks in (2, 4):
@@ -303,7 +303,7 @@ def run(args: argparse.Namespace) -> int:
                     payload, runner, first, second,
                     f"repeat-{fixture_name}-{ensemble}-p{ranks}-{backend}", exact=True,
                 )
-                if fixture_name == "nep5-carbon-fallback" and ranks == 1:
+                if fixture_name == "nep4-carbon-fallback" and ranks == 1:
                     baseline_key = fixture_name, ensemble, ranks, "HostStaged"
                 else:
                     baseline_key = fixture_name, ensemble, ranks, backend
@@ -335,7 +335,7 @@ def run(args: argparse.Namespace) -> int:
 
             # Compare replicated-full/local-domain ranks and CudaAware against the HostStaged baseline
             # generated from the exact same locked model and potential fixture.
-            for fixture_name in ("nep5-carbon-fallback", "nep5-carbon-domain", "nep-zbl-batio3"):
+            for fixture_name in ("nep4-carbon-fallback", "nep4-carbon-domain", "nep-zbl-batio3"):
                 p1 = executed[(fixture_name, ensemble, 1, "HostStaged")]
                 for ranks in (2, 4):
                     for backend in BACKENDS:
@@ -352,23 +352,23 @@ def run(args: argparse.Namespace) -> int:
                     )
 
             if ensemble == "nvt_nhc":
-                fixture = fixtures["nep5-carbon-fallback"]
+                fixture = fixtures["nep4-carbon-fallback"]
                 profile, run_texts = profile_and_run(fixture["dt_fs"], fixture["damping_steps"])
                 oracle = runner.execute(
-                    "gpumd-oracle-nep5-carbon-nhc-p1",
+                    "gpumd-oracle-nep4-carbon-nhc-p1",
                     "nvt_nhc", "fallback", 1, "HostStaged", profile,
                     seed=1, reference=True, model=fixture["model"],
                     run=run_texts["nvt_nhc"], potential=fixture["potential"],
                 )
                 oracle_record = attach_run_evidence(
-                    runner, oracle, "nep5-carbon-fallback", fixture, "nvt_nhc"
+                    runner, oracle, "nep4-carbon-fallback", fixture, "nvt_nhc"
                 )
-                actual = executed[("nep5-carbon-fallback", "nvt_nhc", 1, "HostStaged")]
+                actual = executed[("nep4-carbon-fallback", "nvt_nhc", 1, "HostStaged")]
                 before = len(runner.records)
-                runner.compare(oracle, actual, "gpumd-nep5-carbon-nhc-p1", exact=False)
+                runner.compare(oracle, actual, "gpumd-nep4-carbon-nhc-p1", exact=False)
                 result = runner.records[before]
                 payload["comparisons"].append({
-                    "label": "gpumd-nep5-carbon-nhc-p1",
+                    "label": "gpumd-nep4-carbon-nhc-p1",
                     "status": result["status"],
                     "kind": "independent-GPUMD-oracle-registered-tolerance",
                     "result": result["comparison"],

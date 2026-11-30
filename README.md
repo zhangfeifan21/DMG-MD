@@ -4,7 +4,7 @@ DMG-MD 是面向 NVIDIA GPU 的经典分子动力学软件。它读取 GPUMD 格
 
 ## 当前能运行什么
 
-当前已实现 NEP4/5 和 NEP-ZBL 势，支持 NVE、三种 NVT，以及各向同性正交全周期盒的 Berendsen/SCR NPT。LJ 与 EAM/alloy 尚待开发，V1.0 尚未发布。具体输入和限制见[兼容矩阵](docs/standards/compatibility-matrix.md)。
+当前已实现 NEP4 和 NEP4-ZBL 势，支持 NVE、三种 NVT，以及各向同性正交全周期盒的 Berendsen/SCR NPT。LJ 与 EAM/alloy 尚待开发，V1.0 尚未发布。具体输入和限制见[兼容矩阵](docs/standards/compatibility-matrix.md)。
 
 已有验证来自单节点。NPT 默认使用全量复制模式，局部域分解需显式开启并从日志确认。实验室试用优先验收公开碳、水、铜的 SCR 科学结果，并报告三项外部性能对标。速度领先与否均按实测记录。[当前状态与证据](docs/status/current.md)
 

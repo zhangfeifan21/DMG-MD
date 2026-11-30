@@ -73,7 +73,7 @@ GPUMD 用单进程、单段和完整预算。同一初态种子在一个步长�
 
 ## 检查输出、错误处理和重启（B4）
 
-本节复核特定输入的短程合同。为每个专项指定与候选和输入匹配的冻结文件。下列变量分别对应输出冻结 `OUTPUT_FREEZE`、负例冻结 `NEGATIVE_FREEZE`、NEP5 冻结 `NEP5_FREEZE` 和跨 rank 重启冻结 `RESTART_FREEZE`。2026-11-03 批次的冻结目录依次为 `freeze-v7`、`negative-freeze-v6`、`nep5-freeze-v2` 和 `crossrank-p1-p2-freeze-v1`。历史批次的身份与结果见 [B4 记录](../../docs/status/validation/npt-validation.md#npt-output-20261103)。
+为输出、负例与跨 rank 重启测试分别指定与候选和输入匹配的 `OUTPUT_FREEZE`、`NEGATIVE_FREEZE`、`RESTART_FREEZE`。NEP4 碳专项按下文命令生成冻结文件。2026-11-03 批次使用的势和当时的结果见 [B4 记录](../../docs/status/validation/npt-validation.md#npt-output-20261103)。
 
 **输出与跨 rank 重启。** 检查稠密水和 BaTiO₃-ZBL 的 P2/P4 输出、SCR 重复性与 P2↔P4 重启。
 
@@ -93,12 +93,14 @@ python3 tests/npt/run_npt_contract_negatives.py --run --candidate "$CANDIDATE" \
   --collective-ranks 4 --seed-mismatch --env-mismatch --seed-mismatch-only --timeout 120
 ```
 
-**NEP5。** 采用注册的 `nep5_equivalent` 转换，记录 NEP4 和 NEP5 势的哈希。在短程矩阵中另以 P1 HostStaged 比较 Berendsen 与 GPUMD。
+**NEP4 碳。** 生成冻结的 216 原子初态，核对碳势和参考身份。单卡 HostStaged 的 Berendsen 输出与 GPUMD 比较，SCR 按固定种子复跑。以下两个输出目录均须为新目录。
 
 ```bash
-python3 tests/npt/run_npt_nep5_contract.py --run --candidate "$CANDIDATE" \
-  --reference "$GPUMD_REF" --freeze "$NEP5_FREEZE" \
-  --work-root "$WORK_ROOT/b4-nep5" --devices "$GPU_IDS" \
+python3 tests/npt/run_npt_carbon_contract.py --prepare --candidate "$CANDIDATE" \
+  --reference "$GPUMD_REF" --freeze-dir "$WORK_ROOT/carbon-freeze"
+python3 tests/npt/run_npt_carbon_contract.py --run --candidate "$CANDIDATE" \
+  --reference "$GPUMD_REF" --freeze "$WORK_ROOT/carbon-freeze/freeze.json" \
+  --work-root "$WORK_ROOT/b4-carbon" --devices "$GPU_IDS" \
   --ranks 1,2,4 --backends HostStaged,CudaAware --timeout 900
 ```
 

@@ -2,7 +2,14 @@
 
 用同一 NEP 初态启动 DMG-MD 和单卡 GPUMD，检查短程逐原子物理量、长期守恒、温度和结构统计、双向构型回放及跨进程数重启。长程轨迹会混沌分叉，100,000 步后的正确性按统计与同构型回放判断。`nvt_ber` 是本文唯一的 NVT 系综。`nvt_nhc` 和 `nvt_bdp` 有自己的统计、MPI 和重启测试，见[恒温器验收](../thermostats/README.md)。
 
-2026-11-20 的 L20 工作树中，短程 golden 已切换到 GPUMD 5.9.1，长程 manifest 仍锁定旧版。实跑 `smoke` 在创建轨迹前报 `long-NVE and short golden reference locks differ`。下列命令需要长短参考身份一致。矩阵的实测状态见[短程基线核查](../../docs/status/validation/baseline-results.md#l20-baseline-20261120)和[当前状态](../../docs/status/current.md)。
+长短程数值对照共用普通 GPUMD 5.9.1。驱动先核对两份清单的参考提交和可执行文件 SHA-256，再校验模型和势文件。2026-11-27，L20 单卡 HostStaged 的完整 smoke 通过 7/7 个用例。四卡 nightly 和发布规模的覆盖情况见[当前状态](../../docs/status/current.md)。
+
+## 升级数值参考
+
+1. 在独立目录用新版本生成短程 golden，与当前参考逐个文件作字节比较。记录两个提交、可执行文件的 SHA-256 和每项差异。若涉及重启精度，用同一份重启文件比较两版读回的边界物理量与续跑输出。
+2. 审阅差异后，在同一提交更新长、短程清单的参考提交和二进制 SHA-256。沿用已冻结的模型哈希和数值容差。以错误提交和错误哈希分别验证身份检查。
+3. 用新参考重做 30 轮短程校准。确认重复误差远小于冻结容差，再分别运行参考和候选的短程 golden。逐级运行完整单卡 smoke、独占四卡 nightly 和对应硬件规模的 release。每一级通过后再进入下一级。
+4. 保留旧校准、golden 和二进制身份，直到新校准、smoke 和 nightly 均通过后归档。交接时提供原始阶段、退出码、覆盖范围和从空目录重放的命令。
 
 <a id="三个-profile"></a>
 
@@ -45,7 +52,7 @@
 
 水体系的横截面调整到 8 × 8 个构造单元，减少扩散原子跨条带触发全局布局和邻居重建的频率。密度、分子构造、势、速度分布和步长保持不变。这些体系用于数值压力测试。若换成经 GPUMD 预平衡的科学体系，先仅用参考程序验证步长收敛，再审查生成器、哈希和 manifest。候选失败时沿用已冻结的输入和门槛。
 
-`carbon_nep5`、`dense_water_typewise_cutoff`、`batio3_flexible_zbl` 和 `batio3_typewise_zbl_cutoff` 分别覆盖 NEP5、按类型截断、灵活 ZBL 和按类型 ZBL 截断。它们沿用基础体系的几何和模型哈希，从锁定势确定性生成，并另外锁定生成后势的 SHA-256。每个派生用例只检查静态量和短轨迹。
+四个短例只运行静态量和短轨迹。`carbon_nep4` 直接读取 `carbon_crystal` 的冻结 NEP4 碳势，重复核对碳主例的对应输出。`dense_water_typewise_cutoff`、`batio3_flexible_zbl` 和 `batio3_typewise_zbl_cutoff` 分别覆盖按类型截断、灵活 ZBL 和按类型 ZBL 截断。三例各自沿用基础体系的几何和模型哈希，并单独校验生成后势的 SHA-256。
 
 需要用同一初态做 LAMMPS 静态或短 NVE 时，由[输入转换器](../lammps_reference/README.md)生成。三引擎允许可证明等价的格式与单位转换，按物理量比较。已完成的静态检查和后续门槛见[对照标准](../../docs/standards/cross-engine-reference.md)与 [LAMMPS 计划](../../docs/plans/lammps-multigpu-benchmark.md)。
 

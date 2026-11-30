@@ -8,7 +8,7 @@ V1.0 尚未发布。G-A、G-B 和局部 NPT 的 DN0–DN4 已在各自的单节�
 
 | 功能 | 已有实现和证据 | 剩余工作 |
 | --- | --- | --- |
-| NEP 及 NVE/NVT | NEP4/5、NEP-ZBL，NVE、Berendsen、NHC 和 BDP；已有局部域分解、边界交换、迁移及跨 rank restart 回归 | 统一所有生产系综的多卡入口，覆盖小盒、混合段和重启 |
+| NEP 及 NVE/NVT | NEP4、NEP4-ZBL，NVE、Berendsen、NHC 和 BDP；已有局部域分解、边界交换、迁移及跨 rank restart 回归 | 统一所有生产系综的多卡入口，覆盖小盒、混合段和重启 |
 | 各向同性 NPT | G-B 覆盖 216 原子碳的全量复制，DN4 覆盖 5,760 原子碳的指定局部及对照配置。当前局部 NPT 需显式启用 | 三种最终生产输入的科学验证、生产分派、三项外部对标的独占计时。既有碳 DN4 只覆盖其冻结输入 |
 | 势函数 | `NepForce` 计算 NEP 力，`potential` 接受势文件名 | C0 接口、C1 格式、C2 LJ、C3 EAM/alloy 和 C5 联合验收。LJ/EAM 首版按单卡验收 |
 | 发布 | 已有原生 CMake、GPU/MPI 探针和测试输入 | 正式 CLI 和版本、许可证与第三方声明、候选包复建、性能回归和发布签署 |
@@ -30,6 +30,8 @@ V1.0 尚未发布。G-A、G-B 和局部 NPT 的 DN0–DN4 已在各自的单节�
 工单 03 已在单节点 L20 验证两种通信后端及两种显式局部策略。双卡和四卡各通过 42 个迁移作业和 8 个启动拒绝与积分停止用例。实际跨界后，每个全局 ID 仍有唯一负责进程。候选盒失格时，thermo、轨迹、restart 均保留最后有效步。
 
 1、2、4 卡之间六种方向的 64 个重启目标全部通过。正式发布仍须按分派规格覆盖普通多卡命令、混合段、资格等号和缺少局部实现的势。[03 验收记录](../status/validation/domain-npt-validation.md#local-box-restart-20261127)
+
+工单 04 已用普通 GPUMD 5.9.1 完成 30 轮参考校准和单卡 100 步 smoke。工单 20 接续四卡 nightly，随后验证 L20 的 P1/P2/P4 release。[七例覆盖与复跑记录](../status/validation/baseline-results.md#l20-smoke-20261127)
 
 ### 4. 建立三项外部对标的 NPT 运行器
 

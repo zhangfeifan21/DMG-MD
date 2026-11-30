@@ -52,6 +52,22 @@ void test_committed_models()
   }
 }
 
+void test_unsupported_nep_versions()
+{
+  const std::filesystem::path fixtures =
+      std::filesystem::path(DMGMD_SOURCE_DIR) / "tests/unit/fixtures";
+  for (const std::string version : {"nep5", "nep5_zbl"}) {
+    try {
+      dmgmd::load_potential_metadata((fixtures / (version + ".txt")).string());
+    } catch (const std::exception& error) {
+      expect(std::string(error.what()).find("unsupported NEP model '" + version + "'") !=
+                 std::string::npos, error.what());
+      continue;
+    }
+    throw std::runtime_error("accepted unsupported NEP model " + version);
+  }
+}
+
 void test_units_and_defaults()
 {
   const std::filesystem::path root = DMGMD_SOURCE_DIR;
@@ -73,6 +89,7 @@ int main()
   try {
     test_committed_models();
     test_units_and_defaults();
+    test_unsupported_nep_versions();
   } catch (const std::exception& error) {
     std::cerr << "model parser test failure: " << error.what() << '\n';
     return 1;

@@ -264,8 +264,7 @@ PotentialMetadata load_potential_metadata(const std::string& filename)
   if (tokens.size() < 3) {
     fail(filename, 1, line, "potential header should have at least 3 items");
   }
-  static const std::array<std::string_view, 4> supported{
-      "nep4", "nep5", "nep4_zbl", "nep5_zbl"};
+  static const std::array<std::string_view, 2> supported{"nep4", "nep4_zbl"};
   if (std::find(supported.begin(), supported.end(), tokens[0]) == supported.end()) {
     fail(filename, 1, line, "unsupported NEP model '" + tokens[0] + "'");
   }

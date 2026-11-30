@@ -14,7 +14,7 @@
 
 G-A、G-B 和实验局部 NPT 的 DN0–DN4 已在各自冻结范围通过。近期优先生产分派以及公开碳、水、FCC 铜的单节点 NPT。三种 SCR 各做科学验收，Berendsen 单列为预平衡。性能按三项对标的报告完整性验收，不设最低加速比。C0–C3/C5 和 D1–D5 仍待完成。
 
-V1.0 的势范围为 NEP4/5、NEP-ZBL、LJ 和 EAM/alloy，目前只有 NEP 已实现。已确定的生产规则要求：单卡可使用全系统实现，多卡必须局部求力；缺少局部实现的组合只开放单卡，全量复制保留显式测试入口。当前程序仍可能启动回退，这项生产规则尚待实现。[分派决策](docs/standards/architecture-decisions.md#production-domain-routing)
+V1.0 的势范围为 NEP4、NEP4-ZBL、LJ 和 EAM/alloy，目前只有 NEP 已实现。已确定的生产规则要求：单卡可使用全系统实现，多卡必须局部求力；缺少局部实现的组合只开放单卡，全量复制保留显式测试入口。当前程序仍可能启动回退，这项生产规则尚待实现。[分派决策](docs/standards/architecture-decisions.md#production-domain-routing)
 
 ## 局部 NPT 实验开发（2026-11-16 完成 DN4）
 
@@ -46,7 +46,7 @@ DN5 的性能和默认采用仍待验收，跨节点仍待实测。
 
 DMG-MD 在 `src/gpumd_compat/` 内实现所需的 GPUMD 子集。源码源自上游提交 `9d23496e41319b9e2af5221a7df6285387401d1e`，各文件头注明上游路径及裁剪内容。构建只编译仓库内的兼容代码，运行时独立执行求力和积分。外部引擎由测试工具单独启动。新增兼容实现须注明用途、上游文件和符号。源码审计记录实际调用的函数或 CUDA kernel。
 
-浮点表达式、内存布局、内核启动参数或累加顺序发生变化时，重跑短程 golden 和对应长程回归。普通 GPUMD 5.9.1 生成了 L20 的短程 golden。各套科学回归的输入、程序身份和容差见[数值验证标准](docs/standards/golden-test-standard.md)。
+浮点表达式、内存布局、内核启动参数或累加顺序发生变化时，重跑短程 golden 和对应长程回归。短程 golden 与长程 NVE/NVT 共用普通 GPUMD 5.9.1 的提交和二进制哈希。各套科学回归的输入、程序身份和容差见[数值验证标准](docs/standards/golden-test-standard.md)。
 
 ## 性能对照引擎
 

@@ -78,7 +78,7 @@ class ProofMatrix(unittest.TestCase):
                 records.append(rec)
             self.report('differential-'+ensemble, records)
             records = []
-            for fixture, p, b, m in itertools.product(('nep5', 'typewise', 'zbl', 'flexible-zbl', 'typewise-zbl'), RANKS, BACKENDS, MODES):
+            for fixture, p, b, m in itertools.product(('nep4', 'typewise', 'zbl', 'flexible-zbl', 'typewise-zbl'), RANKS, BACKENDS, MODES):
                 records.append(self.stage('variants-'+ensemble, f'{fixture}-p{p}-{b}-{m}', 'npt_'+ensemble))
             self.report('variants-'+ensemble, records)
         records = [self.stage('affine-cache', f'p{p}-{b}-{scenario}-{m}', cache_summary=[{'rank': 0}])

@@ -33,7 +33,7 @@ Langevin/BAOAB 和 Tersoff 1989 是后续候选。各向异性或三斜 NPT、�
 
 从 `src/runtime.cu` 的 `NepForce` 提取全系统求力接口。保留 NEP 的周期折回、清零和求力次序，以及工作区和局部分区专用数据布局；为变盒后的缓存失效预留入口。
 
-通过条件是：NEP 单卡 golden、P2/P4 局部回归、长程 smoke 和关键 NHC/BDP 例通过。长短程参考版本仍有阻断，须先协调参考身份，再执行对应矩阵。
+通过条件是：NEP 单卡 golden、P2/P4 局部回归、长程 smoke 和关键 NHC/BDP 例通过。两套清单现已锁定同一份 GPUMD 5.9.1。统一求力接口接入后，在该候选上重跑这些检查。[工单 04 的校准与 smoke](../status/validation/baseline-results.md#l20-smoke-20261127)
 
 ### C1：势格式
 

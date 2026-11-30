@@ -1,6 +1,6 @@
 # Golden Test 与验收原则
 
-Golden 是参考程序在固定输入上生成的输出。短程比较需要先确认用的是哪份代码、哪个可执行文件，再比较文件结构和物理量。本文记录截至 2026-11-20 生效的验收原则。
+Golden 是参考程序在固定输入上生成的输出。短程比较需要先确认用的是哪份代码、哪个可执行文件，再比较文件结构和物理量。本文记录截至 2026-11-30 生效的验收原则。
 
 ## 事实源与边界
 
@@ -17,7 +17,7 @@ Golden 是参考程序在固定输入上生成的输出。短程比较需要先�
 | `tests/mpi/check_environment.py` | 指定 executable/linkage、Open MPI/UCX CUDA transport、唯一 GPU、device collective 与 p2p 主动自检；环境变化先过此门 |
 | `tests/mpi/run_mpi_differential.py` | P1/2/4、两后端，committed baseline、owned 覆盖、输出/通信及跨 rank/backend 比较；确认回退到全量复制模式 |
 | `tests/mpi/run_mpi_migration.py` | 全量复制逐步几何 owner、内部/周期/多 slab/N<P/空 slab、修速、多 run、跨 rank restart；精确字节与 P1 oracle；P>1 unsupported-box 门 |
-| `tests/mpi/run_mpi_domain.py` | P2/4 两后端、同输入 P1 oracle，要求日志出现 `mode=m2a`；两跳依赖、空域 1000 步、NEP5/typewise/ZBL、缓存/迁移/多 run/restart、计时 A/B、精确通信与 allocation |
+| `tests/mpi/run_mpi_domain.py` | P2/4 两后端、同输入 P1 oracle，要求日志出现 `mode=m2a`；两跳依赖、空域 1000 步、NEP4 碳辅助链、按类型截断及 ZBL、缓存/迁移/多 run/restart、计时 A/B、精确通信与 allocation |
 | `tests/mpi/run_halo_lifecycle.py` | 独立 GPU 作业：P1/2/4、两后端、收发独立完成、unpack/复用、零 count/增长/幂等和单 rank 故障有界退出 |
 | `tests/mpi/run_rank_io_isolation.py` | 本地 scratch、健康输出/清理与 mkdir/file/chdir/restore/cleanup 故障；物理双节点验收暂缓 |
 | `tests/long_nve/run_long_nve.py` | NVE/NVT 长程、双向静态回放、跨 rank restart 及兼容势静态/短轨迹 |
@@ -27,7 +27,7 @@ Golden 是参考程序在固定输入上生成的输出。短程比较需要先�
 
 ### CTest 注册项
 
-`tests/CMakeLists.txt` 当前注册 44 项。列表可用 `ctest --test-dir build -N` 查看。
+`tests/CMakeLists.txt` 当前注册 45 项。列表可用 `ctest --test-dir build -N` 查看。
 `dmgmd.domain_neighbor_cuda`、`dmgmd.box_control` 和 `dmgmd.owned_box_control`
 需要可用 GPU。三项的退出码 `77` 由 CTest 记为跳过。
 

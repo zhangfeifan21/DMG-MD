@@ -4,7 +4,7 @@ Status: ready-for-agent
 
 Blocked by: 04
 
-直接前置工单为[04 统一长短程参考并恢复 100 步 smoke](04-long-reference-smoke.md)。
+工单 04 已完成。校准原件、参考与候选的 SHA-256、两次单卡 smoke 和空目录重放入口见[04 验收结果](04-long-reference-smoke.md#验收结果)。
 
 ## 交付内容
 

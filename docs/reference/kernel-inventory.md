@@ -91,7 +91,7 @@
 | `find_fn`、`find_fn_and_fnp` | `nep_utilities.cuh:479-593` | Chebyshev/basis value/derivative | 原样共享 |
 | `accumulate_s` | `nep_utilities.cuh:1644-1727` | angular moment sums | 原样共享，包含按 `L_max` 展开的分支 |
 | `find_q` / `find_q_one` | `nep_utilities.cuh:1728-1819` | invariant descriptor | 原样共享 |
-| `apply_ann_one_layer`、`apply_ann_one_layer_nep5` | `nep_utilities.cuh:169-311` | energy 与 descriptor gradient | 原样共享；参数布局必须与 loader 同步 |
+| `apply_ann_one_layer` | `nep_utilities.cuh:169` 起 | NEP4 原子能量与描述符梯度 | 兼容层使用 NEP4 参数布局。上游同文件的 NEP5 分支已从 DMG-MD 移除 |
 | `accumulate_f12` 及 `get_f12_*` | `nep_utilities.cuh:594-1643` | angular directed partial | 原样共享；不要重推/重写多体导数 |
 | `find_f_and_fp_zbl` 两个 overload | `nep_utilities.cuh:426-478` | universal/flexible ZBL | 原样共享 |
 

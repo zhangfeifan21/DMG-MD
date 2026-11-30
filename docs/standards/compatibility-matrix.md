@@ -1,14 +1,14 @@
 # 输入/输出兼容矩阵
 
-已有 GPUMD 输入可先按下表确认势和系综，再核对 `model.xyz` 的属性、`run.in` 命令及需要的输出。矩阵描述 2026-11-20 核对的程序，显式局部 NPT 的启动与停止行为于 2026-11-27 复核。输入虽然能通过解析，但专项测试尚未确认的边界仍记为 UNKNOWN。
+已有 GPUMD 输入可先按下表确认势和系综，再核对 `model.xyz` 的属性、`run.in` 命令及需要的输出。矩阵描述 2026-11-20 核对的程序，2026-11-27 复核了势版本支持范围及显式局部 NPT 的启动与停止行为。输入虽然能通过解析，但专项测试尚未确认的边界仍记为 UNKNOWN。
 
-兼容层的源码来自 GPUMD 提交 `9d23496e41319b9e2af5221a7df6285387401d1e`。除特别注记外，上游 `src/force`、`src/measure` 等路径和行号均指该提交。L20 的短程 golden 改用 Spack GPUMD 5.9.1（`11ba6fbdb4d71b2cdb351b39972fa057521585b3`）。可执行文件 SHA-256 和输入哈希见 [baseline manifest](../../tests/baseline/manifest.json)。历史验收以每份报告记录的版本为准。
+兼容层的源码来自 GPUMD 提交 `9d23496e41319b9e2af5221a7df6285387401d1e`。除特别注记外，上游 `src/force`、`src/measure` 等路径和行号均指该提交。L20 的短程 golden 与长程数值回归共用 Spack GPUMD 5.9.1（`11ba6fbdb4d71b2cdb351b39972fa057521585b3`）。可执行文件 SHA-256 和输入哈希见 [baseline manifest](../../tests/baseline/manifest.json)。历史验收以每份报告记录的版本为准。
 
 DMG-MD 启动入口是 `src/dmgmd_main.cpp`。命令和模型分别由 `src/run_parser.cpp`、`src/model_parser.cpp` 解析，两种并行模式分别由 `src/runtime.cu`、`src/domain_runtime.cu` 执行。
 
 ## 1. 产品与并行范围
 
-每个作业使用一个势文件，运行单 bead 经典分子动力学模拟。当前接受普通 NEP4/5 和各自的 ZBL 变体。NEP3、temperature、dipole、polarizability、charge 模型和多势组合均拒绝。
+每个作业使用一个势文件，运行单 bead 经典分子动力学模拟。当前接受 NEP4 和 NEP4-ZBL。NEP3、NEP5（含其 ZBL 变体）、temperature、dipole、polarizability、charge 模型和多势组合均拒绝。
 
 LJ 和 EAM/alloy 仍待实现。生产版要求多卡必须有局部求力实现，这两种势先交付通过数值验收的单卡版本。Tersoff、Langevin 和 BAOAB 是后续候选。[生产多卡路由](architecture-decisions.md#production-domain-routing)、[开发进度](../plans/dmg-md-v1.0-progress.md)
 
@@ -24,7 +24,7 @@ NPT 在所有 rank 数均要求正交全周期盒。仅显式设置 `DMGMD_DOMAI
 才允许试用局部 NPT。一旦进入局部积分，候选盒失格时所有 rank 都在提交前终止。实际分派见 [MPI runtime](mpi-runtime.md)。
 
 两套 SCR 统计证据分别受原子数、势、温压、步长、rank、后端及路由条件约束。
-NEP5/ZBL 只有短程 NPT 合同证据。原注册 18 个 formal look 的总体 INCONCLUSIVE 结论保留。
+当前 NEP4-ZBL 的 NPT 验证限于短程合同。原注册 18 个 formal look 的总体 INCONCLUSIVE 结论保留。
 完整矩阵见[控压器标准](barostat.md)和[局部 NPT 标准](domain-npt.md)。
 
 第 4 节列出全部 `run.in` 命令。白名单外的命令或系综会报带来源位置的 `unsupported`，
@@ -66,7 +66,7 @@ pbc="T T T" Lattice="ax ay az bx by bz cx cy cz" Properties=species:S:1:pos:R:3
 按模型版本选择首行。`_zbl` 版本还需给出 ZBL 行。以下两种 `cutoff` 写法分别给各元素共用的半径和按元素指定的半径。
 
 ```text
-nep4|nep5|nep4_zbl|nep5_zbl  num_types  symbol_0 ... symbol_(T-1)
+nep4|nep4_zbl  num_types  symbol_0 ... symbol_(T-1)
 [zbl rc_inner rc_outer [typewise_factor]]
 cutoff rc_radial rc_angular MN_radial MN_angular
 # 或 typewise:
@@ -83,11 +83,11 @@ ANN num_neurons 0
 
 | 项 | 实际行为 |
 | --- | --- |
-| version token | DMG-MD 入口的 `load_potential_metadata` 只接受 `nep4`、`nep4_zbl`、`nep5`、`nep5_zbl`。上游 `NEP::NEP()` 的其他分支见 `src/force/nep.cu:108-143` |
+| version token | DMG-MD 入口的 `load_potential_metadata` 只接受 `nep4`、`nep4_zbl`。上游 `NEP::NEP()` 的其他分支见 `src/force/nep.cu:108-143` |
 | `num_types` | int；第一行 token 总数必须正好 `2+num_types` |
 | symbols | 定义 model species→type 映射；同时在内置元素表查 Z。未知 symbol 的 Z 保持 0，代码不报错 (`nep.cu:157-166`) |
 
-参考入口差异：`Force::parse_potential()` 的白名单还列出 `nep3*` (`src/force/force.cu:128-138`)，但 `NEP::NEP()` 随即拒绝这些版本。DMG-MD 当前只接受普通 NEP4/5 和 ZBL，明确拒绝 NEP3；NEP3 的参考可用性未证明。
+参考入口差异：`Force::parse_potential()` 的白名单还列出 `nep3*` (`src/force/force.cu:128-138`)，但 `NEP::NEP()` 随即拒绝这些版本。DMG-MD 的入口按上表识别版本。
 
 ### 3.3 ZBL 行
 
@@ -117,7 +117,6 @@ ANN num_neurons 0
 
 - `dim=(nmaxR+1)+(nmaxA+1)*num_L`。
 - NEP4 ANN 参数数：`(dim+2)*num_neurons*num_types+1`。
-- NEP5 ANN 参数数：`((dim+2)*num_neurons+1)*num_types+1`。
 - descriptor 参数数：`T^2*((nmaxR+1)*(basisR+1)+(nmaxA+1)*(basisA+1))`。
 - 随后读取 `num_para+dim` 行（ANN+descriptor+q_scaler），每行只用第一个 token，转换为 float 后存入 GPU 缓冲区。
 - 对缺行/空行/额外字段的稳定错误文字尚未用 executable test 证明，标记 `UNKNOWN`。

@@ -6,7 +6,7 @@ Status: ready-for-agent
 
 组员希望知道，在相同物理任务和 GPU 资源下，DMG-MD 与普通 GPUMD、LAMMPS/KOKKOS/NEP 各耗时多少，也希望估算一条单卡 GPUMD-WPE 作业迁到 DMG-MD 多卡的耗时和用卡成本。现有三材料短程检查覆盖了作业启动与输出。组员还缺少百万原子规模的科学判定、实际局部分派和正式计时证据。
 
-正式版还承诺用单卡运行 LJ 和 EAM/alloy。当前求力入口仅支持 NEP。长程参考迁往普通 GPUMD 5.9.1 的规则已经确定，清单迁移与逐级回归待实施。维护者需要能逐项复核的发布条件，组员需要可自行构建并验证的候选包。
+正式版还承诺用单卡运行 LJ 和 EAM/alloy。当前求力入口仅支持 NEP。长短程参考已统一到普通 GPUMD 5.9.1，单卡 smoke 已通过。四卡 nightly 和发布规模回归见工单 20、21。维护者需要能逐项复核的发布条件，组员需要可自行构建并验证的候选包。
 
 ## Solution
 
@@ -44,7 +44,7 @@ Status: ready-for-agent
 - **生产分派。** 遵循既定分派决策 D-013。每个 MPI rank 控制一张 GPU。单卡可运行全系统实现。多卡在积分和写科学输出前，以势、初始盒、全部运行段及 rank 间一致的设置判断资格。进入局部域分解模式后，每个 rank 只为负责原子求最终力。全量复制模式的多卡入口留给显式内部对照。
 - **失败与恢复。** 启动失格时集体非零退出，报告请求卡数、失败条件、可执行的单卡重跑命令。少卡数方案须经资格检查才可推荐。运行中候选盒失格时，各 rank 在提交新盒前一致终止。每个原子有唯一所有者，rank 0 按全局原子顺序写科学输出。跨卡数读入重启快照按新作业初始化，保留物理字段，NHC 链和 BDP/SCR 随机状态重新建立。
 - **统一求力与势输入。** C0 从现有 NEP 全系统求力实现提取接口，保留周期折回、清零与求力次序，保留局部布局及变盒后的缓存失效语义。C1 统一读取势类型和元素顺序，诊断不支持的输入。可选最大邻居数仅用于 EAM/alloy，默认 400，合法范围 1 至 1024。
-- **单卡新势与系综。** C2 实现按元素对定义的 LJ 参数和未平移的截断能量。C3 实现 EAM/alloy 的 GPUMD 包装头、setfl 表、元素映射、密度、嵌入能、对势与 Hermite 插值。C5 逐势登记支持组合与示例。六种系综为 NVE，Berendsen、NHC、BDP 三种 NVT，以及各向同性正交全周期盒下的 Berendsen、SCR 两种 NPT。LJ 与 EAM/alloy 首版开放单卡，NEP4、NEP5 及其 ZBL 变体按已声明的单卡和局部组合验收。
+- **单卡新势与系综。** C2 实现按元素对定义的 LJ 参数和未平移的截断能量。C3 实现 EAM/alloy 的 GPUMD 包装头、setfl 表、元素映射、密度、嵌入能、对势与 Hermite 插值。C5 逐势登记支持组合与示例。六种系综为 NVE，Berendsen、NHC、BDP 三种 NVT，以及各向同性正交全周期盒下的 Berendsen、SCR 两种 NPT。LJ 与 EAM/alloy 首版开放单卡，NEP4 和 NEP4-ZBL按已声明的单卡和局部组合验收。
 - **三种材料与参考引擎。** 单节点 NEP 试用为三种材料各冻结一份共同输入，包括势、盒、坐标、速度、温压、耦合时间及输出。铜试用采用 NEP4-ZBL，EAM/alloy 另用纯 Cu 与 CuNi。普通 GPUMD 5.9.1 提供数值参考，LAMMPS 提供独立物理对照。性能报告逐次登记实际引擎、二进制和后端。
 - **性能与试用。** 三项对标分别回答同卡数普通 GPUMD、同卡数 LAMMPS/KOKKOS/NEP 和固定单卡 WPE 相对 DMG-MD 的耗时。SCR 生产和 Berendsen 预平衡按各自的可比条件报告。正式样本使用通过科学验收的候选，配对作业使用相同的物理任务和输出要求。
 - **发布交付。** D1 交付 CLI、版本来源、环境探针与退出码。D2 核查许可证、第三方内核及势文件的分发范围。D3 交付原生安装指南、支持矩阵和每种支持势的示例。D4 归档冻结的正确性回归和三项外部对标报告，并用候选源码包独立复建。D5 由维护者核对 G-A 至 G-D、版本、交付件、发布说明和已知限制后签署。
@@ -139,7 +139,7 @@ LAMMPS 的 Berendsen 使用 `nve/kk`、`temp/berendsen/kk` 和 `press/berendsen`
 
 | 阶段 | 硬件与范围 | 验收证据 |
 | --- | --- | --- |
-| smoke | L20 单卡，种子 0，HostStaged，100 步 | 用同锁参考和候选通过后进入 nightly。 |
+| smoke | L20 单卡，种子 0，HostStaged，100 步 | 已用同锁参考和候选通过 7/7 个用例，独立重放的 158 份科学输出逐字节相同。[验收记录](../../docs/status/validation/baseline-results.md#l20-smoke-20261127) |
 | nightly 与 L20 release | nightly 独占 4 张 L20，种子 0，P=1/2/4，双后端，10,000 步 | nightly 通过后再跑 release。L20 的 release 只登记到 P4，单列覆盖表。 |
 | 完整 release | 同一台八卡机、同一份候选二进制，P=1/2/4/8、HostStaged 和 CudaAware、种子 0 至 4 | 按长程清单跑全 7 个用例。碳、水、BaTiO₃-ZBL 的 NVE 与 NVT Berendsen 各 100,000 步，另 4 个派生用例按清单核对静态量与短轨迹。检查漂移、热力学与结构统计、双向同构型回放及跨 rank 重启。八卡机也须完成 P=1/2/4 的格。 |
 
@@ -155,7 +155,7 @@ LAMMPS 的 Berendsen 使用 `nve/kk`、`temp/berendsen/kk` 和 `press/berendsen`
 
 ## Further Notes
 
-2026-11-25 按 L20 提交 `6c06899` 核对，决策 01 至 06 均为 `resolved`。通用失格拒绝已在实施单 02 登记完成。源码在未设置 `DMGMD_DOMAIN_NPT` 时仍取 `off`，含 NPT 的多卡作业可进入全量复制模式并打印 `reason=npt-m1-only`。短程清单已锁定 `11ba6fb`，长程清单仍为 `9d23496e`。实施单 13 和 04 分别负责这两处。[发布前决策地图](map.md) · [实施工单索引](../v1-release-implementation/spec.md)
+2026-11-25 按 L20 提交 `6c06899` 核对，决策 01 至 06 均为 `resolved`。通用失格拒绝已在实施单 02 登记完成。源码在未设置 `DMGMD_DOMAIN_NPT` 时仍取 `off`，含 NPT 的多卡作业可进入全量复制模式并打印 `reason=npt-m1-only`。多卡 NPT 的默认策略由实施单 13 负责。11 月 27 日，实施单 04 已将长短清单统一到 `11ba6fb` 并完成单卡 smoke。[发布前决策地图](map.md) · [实施工单索引](../v1-release-implementation/spec.md)
 
 截至 11 月 23 日，主线 22 项 P0 中有 12 项在限定范围内验收，力场与发布阶段各有 5 项待完成。11 月 20 日的 L20 记录涵盖普通 GPUMD 与候选各 4/4 单卡短程 golden、44/44 项 CTest、68/68 个 MPI 局部组合，以及三材料六组各 20 步的单卡与四卡对照。历史 SCR 科学结果限于 216 原子碳的 G-B 和 5,760 原子碳的 DN4 冻结配置。11 月 23 日的 7 个碳 NVE 短作业验证了引擎编排。百万原子三材料的正式 SCR 判定、DN5 默认选择、外部计时及完整八卡矩阵均待实测。[既有验证记录](../../docs/status/current.md) · [碳 NVE 短作业](../../docs/status/validation/lammps-reference.md#l20-installed-nve-20261123)
 
@@ -182,7 +182,7 @@ LAMMPS 的 Berendsen 使用 `nve/kk`、`temp/berendsen/kk` 和 `press/berendsen`
 | --- | --- |
 | [01 冻结公开输入](../v1-release-implementation/issues/01-public-equilibrated-inputs.md) | 直接按单档规模和分段预平衡制备，补 20,000 步 SCR 快照检查、独立静态校准和留出终验。交付最终输入与四引擎核验表。 |
 | [02 生产分派](../v1-release-implementation/issues/02-production-domain-routing.md)、[03 变盒、输出与重启](../v1-release-implementation/issues/03-box-output-cross-rank-restart.md) | 02 保留已完成的拒绝路径证据。03 先用显式 `rebuild/affine` 验证局部变盒、输出与重启，覆盖合格和失格作业。普通 NPT 命令默认走全量复制的缺口由 13 补齐并复验。 |
-| [04 参考与 smoke](../v1-release-implementation/issues/04-long-reference-smoke.md)、[20 四卡 nightly](../v1-release-implementation/issues/20-long-nightly-four-gpu.md) | 04 执行已批准的同锁迁移、17 位重启审阅、30 次校准和单卡 smoke。20 接续双后端 nightly，通过后归档旧结果并单列 L20 至 P4 的 release 覆盖。 |
+| [04 参考与 smoke](../v1-release-implementation/issues/04-long-reference-smoke.md)、[20 四卡 nightly](../v1-release-implementation/issues/20-long-nightly-four-gpu.md) | 04 已完成同锁迁移、17 位重启审阅、30 次校准和单卡 smoke。20 接续双后端 nightly，通过后归档旧结果并单列 L20 至 P4 的 release 覆盖。 |
 | [05 配对计时](../v1-release-implementation/issues/05-paired-job-timing.md) | 将已定计时边界、预热、先导变异系数、随机区组、绑卡、配对 t 区间和尾段校正落实到运行器。保留能从原始时长复算的样例。 |
 | [06 普通 GPUMD 先导](../v1-release-implementation/issues/06-gpumd-matched-npt-pilot.md)、[07 LAMMPS 先导](../v1-release-implementation/issues/07-lammps-kokkos-nep-npt-pilot.md)、[08 WPE 先导](../v1-release-implementation/issues/08-wpe-single-gpu-npt-pilot.md) | 06 补多卡标记、UUID 与遥测。07 核对实际 fix、rank/元素映射，实测 Berendsen 平台容差与可比性，三种材料的 SCR 均列不适用。08 核对宿主、Wisevolve 唯一标记与单卡，配合静态校准查明能量和 virial 差异。三单可先做短作业，正式输入逐作业核对势哈希。 |
 | [09 三材料 SCR](../v1-release-implementation/issues/09-three-material-scr-validation.md) | 将 103 项同时区间、双参考、半步长、独立链下限和功效目标列入逐材料注册。交付先导冻结表及三份正式判定，保留失败和不确定项。 |

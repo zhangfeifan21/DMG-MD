@@ -12,7 +12,7 @@
 <a id="npt-regression-20261104"></a>
 ## 短程、重启与错误处理
 
-Berendsen 通过 200 步单卡 GPUMD 对照、P1/P2/P4 全量复制验收，以及负压和大体模量边界检查。B4 另覆盖盒输出、跨 rank 新作业 restart、设置不一致、错误输入和旧 NVE/NVT 回归。NEP5、含 ZBL 模型及水的短程结果各有对应测试。
+Berendsen 通过 200 步单卡 GPUMD 对照、P1/P2/P4 全量复制验收，以及负压和大体模量边界检查。B4 另覆盖盒输出、跨 rank 新作业 restart、设置不一致、错误输入和旧 NVE/NVT 回归。2026-11-03 的短程记录覆盖当时的 NEP5、含 ZBL 模型及水。现行碳专项用冻结的 NEP4 碳势，见[2026-11-27 复验](baseline-results.md#l20-smoke-20261127)。
 
 Berendsen 的体积涨落不能证明平衡态 NPT 分布。执行方法见[测试手册](../../../tests/npt/README.md)。
 

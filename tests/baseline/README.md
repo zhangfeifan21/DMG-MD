@@ -21,15 +21,17 @@ python3 tests/baseline/run_baselines.py --candidate ./build/dmg-md --device "$GP
 
 ## 更新或校准参考
 
-先审查参考版本以及新旧输出的差异，再执行对应的维护动作。更新 golden 和测量参考的重复运行差异是两个独立步骤。
+先在独立目录生成待审阅的 golden，再逐个文件与当前基线对照。以下命令从仓库根目录执行，`RESULT_ROOT` 指向本次作业的空目录，`GOLDEN_GPUMD` 为已登记参考的绝对路径。
 
 ```bash
 source ../env/md-mpi.sh
-python3 tests/baseline/run_baselines.py --reference "$GOLDEN_GPUMD" --device "$GPU_ID" --update-goldens
-python3 tests/baseline/run_baselines.py --reference "$GOLDEN_GPUMD" --device "$GPU_ID" --calibrate 30
+git archive HEAD tests/baseline | tar -x -C "$RESULT_ROOT"
+BASELINE="$RESULT_ROOT/tests/baseline/run_baselines.py"
+python3 "$BASELINE" --reference "$GOLDEN_GPUMD" --device "$GPU_ID" --update-goldens
+python3 "$BASELINE" --reference "$GOLDEN_GPUMD" --device "$GPU_ID" --calibrate 30
 ```
 
-更新要求参考仓库干净，提交和二进制哈希与 manifest 一致。校准例子重复完整矩阵 30 次并覆盖 `calibration.json`，容差仍由 manifest 管理。2026-09-09 的校准使用 GPUMD `9d23496e`。后续 L20 复验见[短程基线记录](../../docs/status/validation/baseline-results.md)。
+更新要求参考仓库干净，提交和二进制哈希与 manifest 一致。校准例子重复完整矩阵 30 次，写入作业目录的 `tests/baseline/calibration.json`。容差由 manifest 管理。2026-11-27 的 30 轮校准在独立目录运行，[基线记录](../../docs/status/validation/baseline-results.md#l20-smoke-20261127)给出本轮结果和原件哈希。当前仓库根下的 `tests/baseline/calibration.json` 保留旧校准原件。工单 20 在四卡 nightly 通过后将它与旧 golden 移至服务器的 `archive/gpumd-9d23496e/`。
 
 ## 输入及版本
 

@@ -156,11 +156,11 @@ class GeometryOracle(unittest.TestCase):
                         self.assertLessEqual(min((a-b) % n, (b-a) % n), 2,
                                              (length, x, y, a, b))
 
-    def test_missing_zbl_or_nep5_radius_is_detected(self):
+    def test_missing_zbl_radius_is_detected(self):
         q = [(0, (0, 0, 0)), (1, (1.5, 0, 0))]
         short = {(i, j): 1.0 for i in range(2) for j in range(2)}
         actual = dict(short, **{})
-        actual[0, 1] = 1.6  # abstract longer ZBL/NEP5 consumption edge
+        actual[0, 1] = 1.6  # abstract longer ZBL consumption edge
         self.assertFalse(edges(q, (10, 10, 10), actual) <= edges(q, (10, 10, 10), short, .1))
 
 

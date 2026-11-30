@@ -23,7 +23,7 @@ Verified per run:
   P=1 oracle with the committed baseline tolerances (never relaxed);
 - a genuine logical local_count=0 rank for 1000 steps, including the periodic
   neighbor.out record at force call 1000;
-- two-step large-box P=1-oracle cases for NEP5, mixed typewise radial/angular
+- two-step large-box P=1-oracle cases for NEP4, mixed typewise radial/angular
   cutoff, flexible ZBL and covalent-radius typewise ZBL;
 - every dumped frame carries exactly N atoms (owned global IDs exactly once;
   ghosts never reach the output or the thermo);
@@ -413,8 +413,11 @@ def execute(
     domain_timing: bool = False,
     partition_mode: str = "off",
     schedule: str = "split",
+    allow_replicated: bool = False,
 ) -> Dict[str, Any]:
     env = {k: v for k, v in os.environ.items() if not k.startswith("DMGMD_")}
+    if allow_replicated:
+        env["DMGMD_FORCE_M1_REPLICATED"] = "1"
     requested_mode = partition_mode
     overlap = "off"
     if partition_mode in ("overlap-wait", "overlap-poll", "verify-wait", "verify-poll"):
@@ -1138,7 +1141,6 @@ def main() -> int:
         raise baseline.BaselineError(f"candidate is not executable: {executable}")
     tolerances = baseline.load_manifest()["tolerances"]
     potential = BASELINE_DIR / "inputs" / "potentials" / "nep_C.txt"
-    carbon_potential = potential.read_text(encoding="utf-8")
     water_potential = (
         BASELINE_DIR / "inputs" / "potentials" / "nep_water.txt"
     ).read_text(encoding="utf-8")
@@ -1215,16 +1217,6 @@ def main() -> int:
         unwrapped=True,
         restart_interval=4,
     )
-    nep5 = DomainCase(
-        name="nep5",
-        model=CHAIN_MODEL,
-        run=VARIANT_RUN,
-        trajectory_files=["static.xyz"],
-        outputs=["thermo.out", "static.xyz", "neighbor.out"],
-        natoms=3,
-        potential_text=long_nve_common.POTENTIAL_TRANSFORMS["nep5_equivalent"](
-            carbon_potential),
-    )
     water = DomainCase("water", WATER_VARIANT_MODEL, VARIANT_RUN, ["static.xyz"],
                        ["thermo.out", "static.xyz", "neighbor.out"], 6,
                        potential_text=water_potential, d_dep=7.0, d_coord=14.0)
@@ -1294,7 +1286,6 @@ def main() -> int:
         f"C {x} 12 12 0.2 0 0" for x in (15.5,31.5,47.5,63.5)]),
         VARIANT_RUN.replace("0.001", "1.0").replace("run 2", "run 4"), ["static.xyz"],
         ["thermo.out", "static.xyz", "neighbor.out"], 4)
-    nep5.model = aux_model; nep5.natoms = 8
     # Each supported mixed/ZBL model has a closed interior cluster and a
     # distinct cluster straddling x=32. These are ordinary, nonzero-force steps.
     for variant in (water, zbl, typewise, flexible_zbl, typewise_zbl):
@@ -1313,7 +1304,7 @@ def main() -> int:
         "dump_restart 3\nrun 12\n", ["static.xyz"],
         ["thermo.out", "static.xyz", "restart.xyz", "neighbor.out"], 8,
         correction_interval=10, restart_interval=3)
-    variant_cases = [nep5, water, zbl, typewise, flexible_zbl, typewise_zbl, aux, skin, rebuild_only, migrate, nvt]
+    variant_cases = [water, zbl, typewise, flexible_zbl, typewise_zbl, aux, skin, rebuild_only, migrate, nvt]
 
     work_root = args.work_root.resolve() if args.work_root else Path(tempfile.mkdtemp(prefix="dmgmd-domain-"))
     if args.work_root:
@@ -1364,7 +1355,7 @@ def main() -> int:
                     directory = work_root / small.name / f"{backend}-{ranks}-{mode}"
                     stage_case(small, directory, potential)
                     execution = execute_stage(executable, mpiexec, directory, ranks, backend, devices,
-                                        args.timeout, partition_mode=mode)
+                                        args.timeout, partition_mode=mode, allow_replicated=True)
                     if execution["returncode"] or "mode=m1-fallback" not in execution["stdout"]:
                         raise baseline.BaselineError("small-box partition fallback missing")
                     if mode != "off" and "DMGMD_PARTITION mode=full reason=m1-fallback" not in execution["stdout"]:
@@ -1500,7 +1491,7 @@ def main() -> int:
                             # Geometry may legitimately select no centers on the
                             # sparse boundary/skin fixture; poison+closure checks
                             # still apply on every eligible nonempty selection.
-                            required_split = (aux, nep5, water, zbl, typewise, flexible_zbl, typewise_zbl, rebuild_only, migrate, nvt)
+                            required_split = (aux, water, zbl, typewise, flexible_zbl, typewise_zbl, rebuild_only, migrate, nvt)
                             expect_split = (case is aux and ranks == 2) if args.schedule == "producer-geometry" else case in (*required_split, skin)
                             if expect_split and not split:
                                 raise baseline.BaselineError(f"{case.name}: no real split ordinary step")

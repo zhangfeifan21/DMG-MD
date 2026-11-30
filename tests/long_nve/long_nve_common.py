@@ -345,51 +345,6 @@ def validate_generated_model(case: Mapping[str, Any], seed: int, text: str) -> N
         )
 
 
-def _nep5_equivalent(text: str) -> str:
-    """Convert an ordinary NEP4 file to an exactly equivalent NEP5 layout."""
-    lines = text.splitlines()
-    header = lines[0].split()
-    if header[0] not in ("nep4", "nep4_zbl"):
-        raise baseline.BaselineError("nep5_equivalent requires an NEP4 source potential")
-    type_count = int(header[1])
-    header[0] = "nep5_zbl" if header[0] == "nep4_zbl" else "nep5"
-    lines[0] = " ".join(header)
-
-    def keyword_line(keyword: str) -> int:
-        matches = [index for index, line in enumerate(lines) if line.split()[:1] == [keyword]]
-        if len(matches) != 1:
-            raise baseline.BaselineError(
-                f"NEP potential should contain one {keyword} line, found {len(matches)}"
-            )
-        return matches[0]
-
-    n_max = lines[keyword_line("n_max")].split()
-    l_max = lines[keyword_line("l_max")].split()
-    ann_index = keyword_line("ANN")
-    ann = lines[ann_index].split()
-    n_max_radial = int(n_max[1])
-    n_max_angular = int(n_max[2])
-    enabled_invariants = sum(int(value) != 0 for value in l_max[2:8])
-    descriptor_dimension = (
-        n_max_radial + 1 + (n_max_angular + 1) * (int(l_max[1]) + enabled_invariants)
-    )
-    neurons = int(ann[1])
-    per_type_parameters = (descriptor_dimension + 2) * neurons
-    cursor = ann_index + 1
-    converted = lines[:cursor]
-    for _ in range(type_count):
-        end = cursor + per_type_parameters
-        if end > len(lines):
-            raise baseline.BaselineError("NEP4 ANN parameter block is truncated")
-        converted.extend(lines[cursor:end])
-        # NEP5 subtracts this type-specific output bias in addition to the
-        # shared NEP4 bias. Zero therefore preserves the original potential.
-        converted.append("  0.0000000e+00")
-        cursor = end
-    converted.extend(lines[cursor:])
-    return "\n".join(converted) + "\n"
-
-
 def _typewise_cutoff_equivalent(text: str) -> str:
     """Expand a uniform radial/angular cutoff into the typewise syntax."""
     lines = text.splitlines()
@@ -450,7 +405,6 @@ def _typewise_zbl_cutoff(text: str) -> str:
 
 
 POTENTIAL_TRANSFORMS = {
-    "nep5_equivalent": _nep5_equivalent,
     "typewise_cutoff_equivalent": _typewise_cutoff_equivalent,
     "flexible_zbl_equivalent": _flexible_zbl_equivalent,
     "typewise_zbl_cutoff": _typewise_zbl_cutoff,

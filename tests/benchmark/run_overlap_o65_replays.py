@@ -19,7 +19,7 @@ from cpu_binding import digest
 from analyze_overlap_o65 import snapshot_report
 
 execute_local = b.execute
-SOURCES = ['CMakeLists.txt', 'tests/CMakeLists.txt', 'src/gpumd_compat/nep.cu',
+SOURCES = ['CMakeLists.txt', 'tests/CMakeLists.txt', 'tests/long_nve/manifest.json', 'src/gpumd_compat/nep.cu',
     'src/gpumd_compat/nep.cuh', 'src/gpumd_compat/nep_o65.inc', 'tests/benchmark/o65_replay.cu',
     'tests/benchmark/run_overlap_o65.py', 'tests/benchmark/run_overlap_o65_replays.py',
     'tests/benchmark/analyze_overlap_o65.py', 'tests/benchmark/test_overlap_o65.py']

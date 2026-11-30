@@ -61,6 +61,20 @@ class LongNveTests(unittest.TestCase):
         self.assertEqual(derived["atoms"], release_water["atoms"])
         self.assertEqual(derived["model_sha256"], release_water["model_sha256"])
 
+    def test_long_and_short_manifests_pin_the_same_reference(self) -> None:
+        short_reference = runner.baseline.load_manifest()["reference"]
+        for field in ("commit", "executable_sha256"):
+            with self.subTest(field=field):
+                self.assertEqual(self.manifest["reference"][field], short_reference[field])
+
+    def test_mismatched_reference_lock_is_rejected(self) -> None:
+        for field in ("commit", "executable_sha256"):
+            with self.subTest(field=field):
+                lock = dict(self.manifest["reference"])
+                lock[field] = "0" * len(lock[field])
+                with self.assertRaisesRegex(runner.baseline.BaselineError, "reference locks differ"):
+                    runner.validate_manifest({**self.manifest, "reference": lock})
+
     def test_reference_provenance_rejects_tampering(self) -> None:
         sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
         with tempfile.TemporaryDirectory() as temp:
@@ -239,11 +253,9 @@ class LongNveTests(unittest.TestCase):
         for case in self.manifest["cases"].values():
             text = common.generate_potential(case)
             common.validate_generated_potential(case, text)
-        self.assertTrue(
-            common.generate_potential(self.manifest["cases"]["carbon_nep5"])
-            .splitlines()[0]
-            .startswith("nep5 ")
-        )
+        carbon = self.manifest["cases"]["carbon_nep4"]
+        frozen_carbon = common.PROJECT_ROOT / "tests/baseline/inputs/potentials/nep_C.txt"
+        self.assertEqual(common.generate_potential(carbon).encode(), frozen_carbon.read_bytes())
         typewise_cutoff = next(
             line
             for line in common.generate_potential(
@@ -271,7 +283,7 @@ class LongNveTests(unittest.TestCase):
         self.assertEqual(release["seeds"], list(range(5)))
         self.assertIn("nvt", release["sections"])
         for case in (
-            "carbon_nep5",
+            "carbon_nep4",
             "dense_water_typewise_cutoff",
             "batio3_flexible_zbl",
             "batio3_typewise_zbl_cutoff",

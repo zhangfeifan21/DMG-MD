@@ -54,7 +54,7 @@
     "owned_thermo_ghost_poison",
     "manager_migration_under_box_change",
     "communication_counts",
-    "typewise_nep5_zbl_two_hop_pbc"
+    "typewise_nep4_zbl_two_hop_pbc"
   ],
   "statistics": {
     "status": "APPROVED_ONE_SHOT; EXECUTION_FREEZE_REQUIRED",
