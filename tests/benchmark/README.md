@@ -88,3 +88,23 @@ cmp "$PILOT_EVIDENCE/ticket11-input.json" "$PILOT_EVIDENCE/ticket11-replay.json"
 ```
 
 重新采样时，先用 `reference` 生成 GPUMD 校准轨迹、`prepare` 核验冻结输入，再用 `freeze` 写入容差。每种材料用 `candidate` 分别运行单卡、双卡、四卡短作业，加 `--full --ranks 4` 核验物理响应。`terminal` 根据 GPUMD 短窗结果选择补验材料。[判据和本次结果](../../docs/status/performance/lammps-npt-pilot.md)
+
+<a id="wpe-npt-pilot"></a>
+## 运行和复算 WPE 单卡 NPT 先导
+
+从仓库根目录执行。设置 `PUBLIC_INPUTS` 为工单 01 的冻结输入目录，`WPE_BIN` 为已核验的宿主，`GPU_UUID` 为独占节点上选用的一张卡。设置 `JOBS` 为六个作业的父目录，`OUT` 为交接文件所在目录。每个作业使用新的子目录。
+
+```bash
+source ../env/md-mpi.sh
+for mat in carbon water copper; do
+  for ctrl in scr ber; do
+    python3 tests/benchmark/wpe_npt_pilot.py run --inputs "$PUBLIC_INPUTS" \
+      --binary "$WPE_BIN" --device "$GPU_UUID" --material "$mat" --controller "$ctrl" \
+      --output "$JOBS/$mat-$ctrl" || exit 1
+  done
+done
+python3 tests/benchmark/wpe_npt_pilot.py summarize --inputs "$PUBLIC_INPUTS" \
+  --jobs "$JOBS" --output "$OUT/ticket12-input.json"
+```
+
+从保留的六份原始作业复算时，只需运行 `summarize`。将新清单写到原清单旁，再用 `cmp` 核对，保证证据的相对路径采用同一基准。[L20 先导结果](../../docs/status/performance/wpe-npt-pilot.md)

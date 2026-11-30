@@ -64,6 +64,16 @@ def checked_digest(path, expected):
     return actual
 
 
+def pilot_input(material, variant, ranks):
+    fixture = FIXTURES[material]
+    control = pressure_ensemble(fixture, variant)
+    axis = " y" if ranks > 1 else ""
+    return (
+        f"potential nep.txt{axis}\ntime_step {fixture['time_step_fs']:g}\n"
+        f"{control}\ndump_thermo 1\nrun 1\n"
+        f"{control}\ndump_thermo 1\ndump_restart 1\nrun 1\n")
+
+
 def prepare_job(bundle, directory, material, variant, ranks, binary):
     pairs = (line.split() for line in (PUBLIC / "frozen-inputs.sha256").read_text().splitlines())
     frozen = {name: digest for digest, name in pairs}
@@ -82,13 +92,7 @@ def prepare_job(bundle, directory, material, variant, ranks, binary):
         raise ValueError("static verification does not qualify this snapshot and potential")
     hashes["binary"] = bench.sha(binary)
     hashes["static_reference_binary"] = measurement["engines"]["gpumd"]["sha256"]
-    fixture = FIXTURES[material]
-    control = pressure_ensemble(fixture, variant)
-    axis = " y" if ranks > 1 else ""
-    (directory / "run.in").write_text(
-        f"potential nep.txt{axis}\ntime_step {fixture['time_step_fs']:g}\n"
-        f"{control}\ndump_thermo 1\nrun 1\n"
-        f"{control}\ndump_thermo 1\ndump_restart 1\nrun 1\n")
+    (directory / "run.in").write_text(pilot_input(material, variant, ranks))
     return manifest, hashes
 
 

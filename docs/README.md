@@ -39,7 +39,7 @@
 | 压力、盒、Berendsen 和 SCR | [NPT 验证](status/validation/npt-validation.md)、[SCR 原始配对分析](status/validation/evidence/npt-scr-gb/paired-analysis.json) |
 | 大盒局部 NPT | [局部 NPT 验证](status/validation/domain-npt-validation.md) |
 | 分区和边界交换 | [分区、halo 与重叠验证](status/validation/communication-computation-overlap.md) |
-| CPU 采样与参考引擎 | [CPU 采样验证](status/validation/cpu-sampling.md)、[LAMMPS 静态对照](status/validation/lammps-reference.md)、[LAMMPS 同卡数 NPT 先导](status/performance/lammps-npt-pilot.md) |
+| CPU 采样与参考引擎 | [CPU 采样验证](status/validation/cpu-sampling.md)、[LAMMPS 静态对照](status/validation/lammps-reference.md)、[LAMMPS 同卡数 NPT 先导](status/performance/lammps-npt-pilot.md)、[WPE 单卡 NPT 先导](status/performance/wpe-npt-pilot.md) |
 
 ## 查找后续工作
 

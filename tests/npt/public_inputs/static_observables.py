@@ -236,7 +236,9 @@ def verify_log(engine, log, uuid, lammps_geometry="native"):
         if "Try to use" in contents:
             raise ValueError(f"{engine} unexpectedly selected the multi-GPU NEP path")
         if engine == "wpe":
-            if contents.count("Potential engine: Wisevolve Potential Engine 1.0.0") != 1:
+            markers = [line.strip() for line in contents.splitlines()
+                       if line.lstrip().startswith("Potential engine:")]
+            if markers != ["Potential engine: Wisevolve Potential Engine 1.0.0"]:
                 raise ValueError(f"{log} did not identify exactly one WPE 1.0.0 instance")
         else:
             checks += (r"version 5\.9\.1\b", r"Use the NEP4 potential")

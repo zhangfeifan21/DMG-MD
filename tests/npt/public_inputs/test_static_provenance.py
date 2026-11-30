@@ -92,6 +92,19 @@ def pack_water_preparation(bundle, water, frame, ref_sha, execution):
 
 
 class StaticProvenanceTests(unittest.TestCase):
+    def test_wpe_requires_one_exact_engine_and_no_native_fallback(self):
+        marker = "Potential engine: Wisevolve Potential Engine 1.0.0"
+        with TemporaryDirectory() as work:
+            log = Path(work) / "stdout.txt"
+            header = "number of GPUs = 1\nTime used for this run = 1 second.\n"
+            log.write_text(header + marker + "\n")
+            static.verify_log("wpe", log, "GPU-A")
+            for labels in ("", marker + "0", marker + "\n" + marker,
+                           marker + "\nPotential engine: native", marker + "\nTry to use 2 GPUs"):
+                with self.subTest(labels=labels), self.assertRaises(ValueError):
+                    log.write_text(header + labels + "\n")
+                    static.verify_log("wpe", log, "GPU-A")
+
     def test_lammps_replay_preserves_source_and_uses_registered_conditions(self):
         source = b"nep4 2 O H\r\ncutoff 6 4 6 4 100 50\r\n"
         with TemporaryDirectory() as tmp:

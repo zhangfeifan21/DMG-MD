@@ -6,7 +6,7 @@
 
 ## 可以先做的工作
 
-01 已交付三套[冻结输入](../../tests/npt/public_inputs/README.md)。04 已统一参考并通过单卡 smoke，05 已验证计时器，06 已完成普通 GPUMD 的 18 格先导，07 已交付 LAMMPS 的 18 格配对清单，08 可核验 WPE。02 已完成通用失格拒绝，03 已用 `rebuild` 和 `affine` 验证局部变盒、输出及六种跨卡数重启方向。[03 验收记录](../../docs/status/validation/domain-npt-validation.md#local-box-restart-20261127)
+01 已交付三套[冻结输入](../../tests/npt/public_inputs/README.md)。04 已统一参考并通过单卡 smoke，05 已验证计时器，06 已完成普通 GPUMD 的 18 格先导，07 已交付 LAMMPS 的 18 格配对清单，08 已验证 WPE 六个单卡作业并交付 18 个配对。02 已完成通用失格拒绝，03 已用 `rebuild` 和 `affine` 验证局部变盒、输出及六种跨卡数重启方向。[03 验收记录](../../docs/status/validation/domain-npt-validation.md#local-box-restart-20261127)
 
 15 的接口设计、22 的 CLI 和 23 的许可清单也可开始。15 结单时须有 04 在同一候选上的 smoke。
 
@@ -25,7 +25,7 @@
 | [05 用短作业验证配对计时](issues/05-paired-job-timing.md) | 已完成，三个区组的六个真实短作业均有效，原始记录复算通过 |
 | [06 普通 GPUMD 同卡数 NPT 先导](issues/06-gpumd-matched-npt-pilot.md) | 已完成，三材料两种控压器的单、双、四卡作业均通过 |
 | [07 LAMMPS/KOKKOS/NEP 同卡数 NPT 先导](issues/07-lammps-kokkos-nep-npt-pilot.md) | 已完成，三材料在单、双、四卡的 Berendsen 均可配对，SCR 均不适用 |
-| [08 GPUMD-WPE 单卡 NPT 先导](issues/08-wpe-single-gpu-npt-pilot.md) | 可开工 |
+| [08 GPUMD-WPE 单卡 NPT 先导](issues/08-wpe-single-gpu-npt-pilot.md) | 已完成，三材料的 SCR 和 Berendsen 先导均通过，共交付 18 个配对 |
 | [09 完成三材料 SCR 科学验收](issues/09-three-material-scr-validation.md) | 01、02 |
 | [10 普通 GPUMD 正式同卡数报告](issues/10-gpumd-matched-npt-results.md) | 03、05、06、09、13 |
 | [11 LAMMPS/KOKKOS/NEP 正式同卡数报告](issues/11-lammps-kokkos-nep-matched-results.md) | 03、05、07、09、13 |
