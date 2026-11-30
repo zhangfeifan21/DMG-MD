@@ -71,3 +71,20 @@ python3 tests/benchmark/gpumd_npt_pilot.py --inputs "$PUBLIC_INPUTS" --binary "$
 ```
 
 `result.json` 保存退出码、输入和引擎身份、两段运行的核验结果与盒网格。程序用进程号和 UUID 核实用卡，更换普通 GPUMD 构建后须补同快照静态核验。[实测范围](../../docs/status/performance/npt-benchmarks.md#gpumd-pilot-20261130)
+
+<a id="lammps-npt-pilot"></a>
+## 复算 LAMMPS 的 NPT 配对资格
+
+从仓库根目录运行。令 `PUBLIC_INPUTS` 指向工单 01 的冻结输入目录，`PILOT_EVIDENCE` 指向含 `ticket11-input.json` 的证据目录。命令会重读校准、短作业和水终段的原始输出。把复算文件放在原清单旁边，两份文件中的相对证据路径才能直接比较。
+
+```bash
+source ../env/md-mpi.sh
+run="$PILOT_EVIDENCE/matched-state-v2"
+python3 tests/benchmark/lammps_npt_pilot.py summarize --inputs "$PUBLIC_INPUTS" \
+  --reference "$run/reference" --freeze "$run/frozen.json" \
+  --prepared "$PILOT_EVIDENCE/prepared-final" --jobs "$run/jobs" \
+  --terminal "$run/terminal-check" --output "$PILOT_EVIDENCE/ticket11-replay.json"
+cmp "$PILOT_EVIDENCE/ticket11-input.json" "$PILOT_EVIDENCE/ticket11-replay.json"
+```
+
+重新采样时，先用 `reference` 生成 GPUMD 校准轨迹、`prepare` 核验冻结输入，再用 `freeze` 写入容差。每种材料用 `candidate` 分别运行单卡、双卡、四卡短作业，加 `--full --ranks 4` 核验物理响应。`terminal` 根据 GPUMD 短窗结果选择补验材料。[判据和本次结果](../../docs/status/performance/lammps-npt-pilot.md)

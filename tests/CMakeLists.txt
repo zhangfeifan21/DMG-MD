@@ -136,6 +136,9 @@ add_test(
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/benchmark/test_benchmark.py
 )
 
+add_test(NAME dmgmd.lammps_npt_pilot
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/benchmark/test_lammps_npt_pilot.py)
+
 add_test(NAME dmgmd.paired_job_timing
   COMMAND ${Python3_EXECUTABLE} -m unittest discover -s ${CMAKE_CURRENT_SOURCE_DIR}/benchmark
           -p test_paired_*.py)

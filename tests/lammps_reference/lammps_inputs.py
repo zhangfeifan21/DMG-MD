@@ -217,7 +217,9 @@ def input_file(potential: str, time_step_fs: float, steps: int,
                *, warmup: int = 0, snapshot: str | None = None,
                active_species: list[str] | None = None, full_virial: bool = False,
                geometry: str = "native", initial_faces: tuple = (),
-               y_ranks: int | None = None, integration_fixes: tuple[str, ...] = ()) -> str:
+               y_ranks: int | None = None, integration_fixes: tuple[str, ...] = (),
+               thermo_fields: str = "step atoms temp pe ke etotal press",
+               thermo_intervals: tuple[int, int] | None = None) -> str:
     if steps < 0 or warmup < 0 or time_step_fs < 0 or (steps + warmup and not time_step_fs):
         raise ValueError("invalid timestep or step count")
     if geometry not in GEOMETRY_MODES:
@@ -245,7 +247,7 @@ def input_file(potential: str, time_step_fs: float, steps: int,
              *([f"processors 1 {y_ranks} 1"] if y_ranks is not None else []), "read_data data.lmp",
              *groups, style, f"pair_coeff * * {' '.join(species)}",
              "neighbor 1.0 bin", "neigh_modify every 1 delay 0 check yes",
-             "thermo_style custom step atoms temp pe ke etotal press",
+             f"thermo_style custom {thermo_fields}",
              f"timestep {time_step_fs / 1000:.12g}"]
     if snapshot:
         stress_style = "centroid/stress/atom" if full_virial else "stress/atom"
@@ -257,10 +259,11 @@ def input_file(potential: str, time_step_fs: float, steps: int,
                       f"dump_modify snapshot sort id format float %.{precision}g"))
     if steps + warmup:
         lines.extend(("fix integration all nve/kk", *integration_fixes))
+    strides = thermo_intervals or (warmup, steps)
     if warmup:
-        lines.extend((f"thermo {warmup}", f"run {warmup}"))
+        lines.extend((f"thermo {strides[0]}", f"run {warmup}"))
     if steps:
-        lines.extend((f"thermo {steps}", f"run {steps}"))
+        lines.extend((f"thermo {strides[1]}", f"run {steps}"))
     else:
         lines.extend(("thermo 1", "run 0"))
     return "\n".join(lines) + "\n"

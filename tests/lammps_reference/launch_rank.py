@@ -12,6 +12,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", required=True, type=Path)
     parser.add_argument("--input", default="in.lmp")
+    parser.add_argument("--rank-cpus", help="optional per-rank Linux CPU lists separated by semicolons")
     args = parser.parse_args()
     world_rank = int(os.environ["OMPI_COMM_WORLD_RANK"])
     local_rank = int(os.environ["OMPI_COMM_WORLD_LOCAL_RANK"])
@@ -24,7 +25,21 @@ def main() -> None:
     os.environ["CUDA_VISIBLE_DEVICES"] = selected
     os.environ["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
     os.environ["OMP_NUM_THREADS"] = "1"
-    print(f"LAMMPS_GPU_BIND rank={world_rank} local_rank={local_rank} cuda_uuid={selected}",
+    placement = ""
+    if args.rank_cpus:
+        masks = args.rank_cpus.split(";")
+        if len(masks) != len(devices):
+            raise SystemExit("one CPU list is required for each selected GPU")
+        cpus = {int(cpu) for cpu in masks[local_rank].split(",")}
+        if not cpus <= os.sched_getaffinity(0):
+            raise SystemExit("requested CPUs exceed MPI rank affinity")
+        os.sched_setaffinity(0, cpus)
+        actual = sorted(os.sched_getaffinity(0))
+        nodes = sorted({int(node.name[4:]) for cpu in actual
+                        for node in Path(f"/sys/devices/system/cpu/cpu{cpu}").glob("node[0-9]*")})
+        placement = (f" pid={os.getpid()} cpus={','.join(map(str, actual))}"
+                     f" numa={','.join(map(str, nodes))}")
+    print(f"LAMMPS_GPU_BIND rank={world_rank} local_rank={local_rank} cuda_uuid={selected}{placement}",
           flush=True)
     binary = str(args.binary.resolve())
     os.execv(binary, [binary, "-k", "on", "g", "1", "-sf", "kk",
