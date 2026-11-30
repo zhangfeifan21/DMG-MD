@@ -101,3 +101,10 @@ V1.0 优先比较公开碳、水、铜的单节点 NPT 作业。三项外部对�
 | FCC 铜 | 5.722 × 10⁻⁶ | 3.049 × 10⁻⁷ | 7.078 × 10⁻⁷ |
 
 三材料 NPT 运行器、同卡数引擎身份核验和实际采样由[开发进度](../../plans/dmg-md-v1.0-progress.md)跟踪。三引擎 NVE 的历史计时边界见[跨引擎对照标准](../../standards/cross-engine-reference.md)。
+
+<a id="gpumd-pilot-20261130"></a>
+## 2026-11-30 普通 GPUMD 同卡数 NPT 先导
+
+在单节点 4 × L20 上，普通 GPUMD 5.9.1（`11ba6fb`，Release，sm_89）从工单 01 的三份冻结快照启动。碳、水和铜分别运行 SCR、Berendsen 的 P=1、2、4 配置，18 个两步作业均正常退出。逐格核对了引擎标记、实际 GPU 进程、控压参数、两行 thermo 和一帧 restart。四卡工况沿 y 每卡最少分别为 25、38、39 格。三份单卡留出帧的能量、力和 virial 判定复算与原记录一致。
+
+基线为 `f4cfb30` 加本工单改动。GPUMD 二进制 SHA-256 为 `6ab97ed2de95591fd8d2f6e7c86568bc658d8c97b038aa67e0fa2a8e79b9510b`。benchmark 单元测试 22/22、完整 CTest 45/45 通过。科学验收和正式配对计时分别由 09、10 接续。[运行方法](../../../tests/benchmark/README.md#gpumd-npt-pilot)

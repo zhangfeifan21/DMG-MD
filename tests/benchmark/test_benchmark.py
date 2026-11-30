@@ -8,8 +8,40 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import gpumd_npt_pilot as pilot
 import run_benchmark as bench
 import run_overlap_rebuild as rebuild
+
+
+class PilotEvidenceTests(unittest.TestCase):
+    def test_copper_requires_the_active_element_and_zbl(self):
+        log = ("Use the NEP4 potential with 1 atom type.\n"
+               "    type 0 (Cu with Z = 29).\n"
+               "    has the universal ZBL with inner cutoff 1 A and outer cutoff 2 A.\n")
+        pilot.check_nep(log, "copper")
+        for altered in (log.replace("Cu", "Ag"), log.replace("ZBL", "missing"),
+                        log.replace("1 atom type.", "16 atom types.")):
+            with self.subTest(log=altered), self.assertRaises(ValueError):
+                pilot.check_nep(altered, "copper")
+
+    def test_unselected_device_must_remain_idle(self):
+        devices = ["GPU-a", "GPU-b"]
+        process = {"pid": 17, "memory": "110 MiB"}
+        active = {"uuid": devices[0], "memory_used": "110 MiB", "utilization": "45 %",
+                  "processes": [process]}
+        idle = {"uuid": devices[1], "memory_used": "0 MiB", "utilization": "0 %", "processes": []}
+        sample = {"engine_pid": 17, "gpus": [active, idle]}
+        self.assertEqual(pilot.device_peaks([sample], devices, devices[:1]), {"GPU-a": 110, "GPU-b": 0})
+        for changed in ({"memory_used": "9 MiB"}, {"utilization": "9 %"}, {"processes": [process]}):
+            foreign = {**sample, "gpus": [active, {**idle, **changed}]}
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, "unselected GPU"):
+                pilot.device_peaks([sample, foreign], devices, devices[:1])
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            pilot.device_peaks([{**sample, "gpus": [active]}], devices, devices[:1])
+        with self.assertRaisesRegex(ValueError, "allocation"):
+            pilot.device_peaks([sample], devices, devices)
+        with self.assertRaisesRegex(ValueError, "foreign GPU process"):
+            pilot.device_peaks([{**sample, "engine_pid": 18}], devices, devices[:1])
 
 
 class BenchmarkTests(unittest.TestCase):

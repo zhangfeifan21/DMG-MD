@@ -1,6 +1,6 @@
 # 06: 普通 GPUMD 同卡数 NPT 先导
 
-Status: ready-for-agent
+Status: completed-by-agent
 
 Blocked by: None (can start immediately)
 
@@ -18,3 +18,9 @@ Blocked by: None (can start immediately)
 ## 依据
 
 [V1.0 验收规格，用户故事 8、19、21、22](../../v1-release-readiness/spec.md) · [决策 06 同卡数引擎来源与 NPT 可比性](../../v1-release-readiness/issues/06-three-engine-provenance.md#answer) · [NPT 对标矩阵与采样规程](../../../docs/status/performance/npt-benchmarks.md#performance-matrix) · [跨引擎来源、物理量与单位约定](../../../docs/standards/cross-engine-reference.md)
+
+## Comments
+
+2026-11-30，Codex 认领，基线为 `f4cfb30`，集成分支为 `integration/v1-release-implementation`。使用工单 01 的三套冻结快照核验普通 GPUMD 的 SCR 与 Berendsen，覆盖单卡、双卡、四卡。
+
+2026-11-30，维护者确认代码审阅并授权提交。18/18 格短作业通过，三材料留出帧静态判定复算一致，专项测试 22/22，完整 CTest 45/45。[验证记录](../../../docs/status/performance/npt-benchmarks.md#gpumd-pilot-20261130)。L20 原始证据在 `../scratch/gpumd-npt-pilot-20261130/`，交接清单为 `ticket10-input.json`。

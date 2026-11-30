@@ -428,7 +428,8 @@ def stop_process_tree(process):
     process.wait()
 
 
-def execute(command, directory, environment, timeout, interval, cpu_session=None, binding_audit=None):
+def execute(command, directory, environment, timeout, interval, cpu_session=None, binding_audit=None,
+            *, sample_gpu=None):
     timed_out = False
     start = time.monotonic()
     with (directory / 'stdout.txt').open('w') as out, (directory / 'stderr.txt').open('w') as err, \
@@ -441,7 +442,7 @@ def execute(command, directory, environment, timeout, interval, cpu_session=None
             next_telemetry = 0.
             while process.poll() is None:
                 if time.monotonic() >= next_telemetry:
-                    sample = snapshot()
+                    sample = snapshot() if sample_gpu is None else sample_gpu(process.pid)
                     telemetry.write(json.dumps(sample) + '\n')
                     telemetry.flush()
                     next_telemetry = time.monotonic() + interval

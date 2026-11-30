@@ -60,3 +60,14 @@ python3 tests/benchmark/paired_timing.py run "$OUT/sample-plan.json" "$OUT/sampl
 - 用 `python3 tests/benchmark/test_benchmark.py` 检查 NVE 驱动的 CPU 逻辑。科学正确性另按[短程基线](../baseline/README.md)、[长程 NVE](../long_nve/README.md)和 [NPT 验收](../npt/README.md)检查。
 
 O9/O11 已结束。DMG-MD 内部计时直接使用各实验的候选和对照。离线复算早期归档时，脚本从当批数据中读取封存的证据。回看这些 NVE 结果时使用对应源码版本（例如 `0e8360f`）及该批次数据。
+
+<a id="gpumd-npt-pilot"></a>
+## 核验普通 GPUMD 的 NPT 短作业
+
+按[公开输入取用说明](../npt/public_inputs/README.md)设置 `PUBLIC_INPUTS`，将 `GPUMD_BIN` 指向实际构建。以下命令核验双卡水 SCR。每次使用新目录，三种材料分别运行 `scr`、`ber` 和 `0`、`0,1`、`0,1,2,3` 的组合。
+
+```bash
+python3 tests/benchmark/gpumd_npt_pilot.py --inputs "$PUBLIC_INPUTS" --binary "$GPUMD_BIN" --material water --controller scr --devices 0,1 --output "$OUT/water-scr-p2"
+```
+
+`result.json` 保存退出码、输入和引擎身份、两段运行的核验结果与盒网格。程序用进程号和 UUID 核实用卡，更换普通 GPUMD 构建后须补同快照静态核验。[实测范围](../../docs/status/performance/npt-benchmarks.md#gpumd-pilot-20261130)
