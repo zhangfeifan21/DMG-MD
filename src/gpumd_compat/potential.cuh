@@ -87,6 +87,10 @@ public:
     GPU_Vector<double>& force,
     GPU_Vector<double>& virial) = 0;
 
+  // DMG-MD full-system runtime: invalidate any geometry-dependent state
+  // after a validated change of box and coordinates, before the next compute.
+  virtual void notify_box_changed() = 0;
+
   // NOTE(dmg-md): the reference Potential interface also exposes a
   // temperature-dependent compute overload. DMG-MD rejects temperature NEP
   // models before construction, and the replicated NEP class intentionally

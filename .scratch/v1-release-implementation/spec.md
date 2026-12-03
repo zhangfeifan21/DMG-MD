@@ -8,7 +8,7 @@
 
 01 已交付三套[冻结输入](../../tests/npt/public_inputs/README.md)。04 已统一参考并通过单卡 smoke，05 已验证计时器，06 已完成普通 GPUMD 的 18 格先导，07 已交付 LAMMPS 的 18 格配对清单，08 已验证 WPE 六个单卡作业并交付 18 个配对。02 已完成通用失格拒绝，03 已用 `rebuild` 和 `affine` 验证局部变盒、输出及六种跨卡数重启方向。[03 验收记录](../../docs/status/validation/domain-npt-validation.md#local-box-restart-20261127)
 
-15 的接口设计和 23 的许可清单可开始。22 的 CLI 已完成登录节点、双卡探针及模拟入口验证。15 结单时须有 04 在同一候选上的 smoke。
+15 已完成全系统求力接口及同候选的 04 smoke，16 的势格式工单可开工。23 单独核查许可清单。22 的 CLI 已完成登录节点、双卡探针及模拟入口验证。
 
 09 在 01、02 后逐材料登记先导并作正式 SCR 判定。03 的分派回归、05 的计量验证和 09 的三份 `PASS` 齐备后，13 先做内部对照和必要的调试，选出并复验普通多卡 NPT 的生产默认策略。10、11、12 随后用同一最终候选和各自的引擎先导结果做外部对标。每批独占 4 × L20，可比格须有实测，不适用格须有原因和日志。14 汇合三项报告、强扩展与科学证据，交付可复现的试用作业。
 
@@ -37,8 +37,8 @@
 
 | 工单 | 直接前置 |
 | --- | --- |
-| [15 C0 统一求力接口并保持 NEP 兼容](issues/15-c0-nep-force-interface.md) | 可开工，结单需 04 |
-| [16 C1 统一势输入与诊断](issues/16-c1-potential-input-contract.md) | 15 |
+| [15 C0 统一求力接口并保持 NEP 兼容](issues/15-c0-nep-force-interface.md) | 已完成，单卡 golden 4/4、smoke 7/7 及双卡、四卡回归通过 |
+| [16 C1 统一势输入与诊断](issues/16-c1-potential-input-contract.md) | 15 已完成，可开工 |
 | [17 C2 交付单卡 LJ](issues/17-c2-single-gpu-lj.md) | 16 |
 | [18 C3 交付单卡 EAM/alloy](issues/18-c3-single-gpu-eam-alloy.md) | 17 |
 | [19 C5 验收势与六种系综的支持矩阵](issues/19-c5-force-ensemble-matrix.md) | 03、18 |

@@ -10,7 +10,7 @@ V1.0 尚未发布。G-A、G-B 和局部 NPT 的 DN0–DN4 已在各自的单节�
 | --- | --- | --- |
 | NEP 及 NVE/NVT | NEP4、NEP4-ZBL，NVE、Berendsen、NHC 和 BDP；已有局部域分解、边界交换、迁移及跨 rank restart 回归 | 统一所有生产系综的多卡入口，覆盖小盒、混合段和重启 |
 | 各向同性 NPT | G-B 覆盖 216 原子碳的全量复制，DN4 覆盖 5,760 原子碳的指定局部及对照配置。当前局部 NPT 需显式启用 | 三种最终生产输入的科学验证、生产分派、三项外部对标的独占计时。既有碳 DN4 只覆盖其冻结输入 |
-| 势函数 | `NepForce` 计算 NEP 力，`potential` 接受势文件名 | C0 接口、C1 格式、C2 LJ、C3 EAM/alloy 和 C5 联合验收。LJ/EAM 首版按单卡验收 |
+| 势函数 | 全系统路径通过 `FullSystemForce` 调用 NEP4、NEP4-ZBL，盒或坐标缩放后使邻居缓存失效。[C0 回归](../status/validation/baseline-results.md#l20-force-interface-20261203) | C1 格式、C2 LJ、C3 EAM/alloy 和 C5 联合验收。LJ/EAM 首版按单卡验收 |
 | 发布 | 已有原生 CMake、GPU/MPI 探针和测试输入 | 正式 CLI 和版本、许可证与第三方声明、候选包复建、性能回归和发布签署 |
 
 ## 实验室试用的开发顺序

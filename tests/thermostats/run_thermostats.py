@@ -162,6 +162,9 @@ class Runner:
         if reference:
             # GPUMD auto-enables all visible devices; this oracle is single GPU.
             env["CUDA_VISIBLE_DEVICES"] = self.args.devices[0]
+        elif ranks > 1 and case in ("fallback", "cluster_fallback"):
+            # These registered geometries explicitly exercise replicated-full.
+            env["DMGMD_FORCE_M1_REPLICATED"] = "1"
         env["DMGMD_COMM_BACKEND"] = backend
         env["DMGMD_ENSEMBLE_SEED"] = str(seed)
         env["DMGMD_COMM_LOG_INTERVAL"] = str(profile.get("communication_interval", 1))

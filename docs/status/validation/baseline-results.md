@@ -46,3 +46,27 @@ TMPDIR="$RESULT_ROOT" python3 tests/long_nve/run_long_nve.py \
 ```
 
 工单 20 接收校准原件、两次 smoke 的原始检查点与逐文件哈希，负责四卡 nightly 及其通过后的归档。L20 的 P1/P2/P4 release 和工单 21 的完整八卡 release 分别验收。[工单 04 的证据位置](../../../.scratch/v1-release-implementation/issues/04-long-reference-smoke.md#验收结果)
+
+<a id="l20-force-interface-20261203"></a>
+
+## 2026-12-03 全系统求力接口回归
+
+候选基于 `979ca1c61522` 和工单 15 的四文件补丁，在单节点 L20 以 Release、sm_89 构建。候选二进制 SHA-256 为 `5e9cafceae145894f2f86717e088bd768c311f0585bef1a44e630c4bcac924a2`。短程和长程参考均为普通 GPUMD 5.9.1 的 `11ba6fbdb4d71b2cdb351b39972fa057521585b3`，二进制 SHA-256 为 `6ab97ed2de95591fd8d2f6e7c86568bc658d8c97b038aa67e0fa2a8e79b9510b`。[工单验收与原始证据](../../../.scratch/v1-release-implementation/issues/15-c0-nep-force-interface.md)
+
+单卡短程 golden 通过 4/4，100 步 smoke 通过 7/7 个配置。表内给出各运行器按原清单逐字段比较得到的最大绝对差。NHC、BDP 以及局部域分解、变盒和跨卡重启分别按原合同验证。
+
+| 物理量 | 短程 golden | 100 步 smoke |
+| --- | ---: | ---: |
+| 能量、力、晶格、温度、热力学应力 | 0 | 0 |
+| 逐原子 virial | 1.776e-15 | 0 |
+| 位置 | 0 | 7.105e-15 |
+| 速度 | 1.735e-18 | 2.776e-17 |
+| restart 位置 | 0 | 0 |
+| restart 速度 | 8.674e-19 | 6.939e-18 |
+
+在已加载 MPI/CUDA 环境的仓库根目录，令 `candidate` 和 `reference` 指向上述二进制，`report` 指向本次 smoke 的输出 JSON。两条单卡命令如下。
+
+```bash
+python3 tests/baseline/run_baselines.py --candidate "$candidate" --device 0 --keep-work
+python3 tests/long_nve/run_long_nve.py --candidate "$candidate" --reference "$reference" --profile smoke --devices 0 --keep-work --ui plain --report "$report"
+```

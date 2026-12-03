@@ -167,7 +167,7 @@ public:
   // DMG-MD box-control adaptation for the replicated-full/global Neighbor cache. Call
   // after a validated box/position scaling; the next global force rebuilds
   // its Verlet rows without changing the pinned NEP calculations.
-  void notify_box_changed() { neighbor.notify_box_changed(); }
+  void notify_box_changed() override { neighbor.notify_box_changed(); }
 
   // local-domain compute (large-box only; the eligibility gate has already
   // rejected small boxes). num_atoms is the logical local_count, independent

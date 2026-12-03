@@ -31,9 +31,9 @@ Langevin/BAOAB 和 Tersoff 1989 是后续候选。各向异性或三斜 NPT、�
 
 ### C0：求力接口
 
-从 `src/runtime.cu` 的 `NepForce` 提取全系统求力接口。保留 NEP 的周期折回、清零和求力次序，以及工作区和局部分区专用数据布局；为变盒后的缓存失效预留入口。
+`src/runtime.cu` 的 `FullSystemForce` 持有 `Potential`。全系统求力先折回周期坐标、清空逐原子输出，再调用势的 `compute`。选定全系统路径后，NEP 一次分配工作区并设置中心范围。变盒缩放结束后，运行时通过 `notify_box_changed()` 使缓存失效。
 
-通过条件是：NEP 单卡 golden、P2/P4 局部回归、长程 smoke 和关键 NHC/BDP 例通过。两套清单现已锁定同一份 GPUMD 5.9.1。统一求力接口接入后，在该候选上重跑这些检查。[工单 04 的校准与 smoke](../status/validation/baseline-results.md#l20-smoke-20261127)
+2026-12-03，工单 15 在同一候选上通过 NEP 单卡 golden、P2/P4 局部回归、100 步 smoke 和关键 NHC/BDP 作业。长短程清单沿用工单 04 锁定的普通 GPUMD 5.9.1。[C0 回归记录](../status/validation/baseline-results.md#l20-force-interface-20261203)
 
 ### C1：势格式
 

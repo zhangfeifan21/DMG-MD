@@ -534,25 +534,10 @@ ThermoState compute_thermo(
   return result;
 }
 
-class NepForce {
+class FullSystemForce {
  public:
-  // Takes over the exactly-once parsed NEP (local-domain contract: the potential
-  // parameters are never re-parsed) and sizes the replicated-full workspace
-  // for the global atom count.
-  NepForce(std::unique_ptr<NEP> potential, const AtomCounts& counts)
-      : nep_(std::move(potential))
-  {
-    const int local = checked_int(counts.local_count(), "local_count");
-    nep_->allocate_workspace(local);
-    // See the NEP completeness proof in docs/standards/mpi-runtime.md. The
-    // pinned ordinary NEP implementation reads Fp(n2) and reverse directed
-    // partials belonging to neighboring centers. Merely assigning a rank-local
-    // N1/N2 leaves those arrays incomplete. Until phase-level intermediate
-    // exchange exists, every rank evaluates full NEP scratch and the runtime
-    // grants authority only to its replicated-full spatial-ownership outputs.
-    nep_->N1 = 0;
-    nep_->N2 = local;
-  }
+  explicit FullSystemForce(std::unique_ptr<Potential> potential)
+      : potential_(std::move(potential)) {}
 
   void compute(Box& box, DeviceAtoms& atoms)
   {
@@ -562,12 +547,10 @@ class NepForce {
         local, local, box, atoms.position.data());
     clear_owned_properties<<<(local + kThreads - 1) / kThreads, kThreads>>>(
         0, local, local, atoms.force.data(), atoms.potential.data(), atoms.virial.data());
-    check_cuda(cudaGetLastError(), "prepare NEP force buffers");
-    nep_->compute(box, atoms.type, atoms.position, atoms.potential, atoms.force,
+    check_cuda(cudaGetLastError(), "prepare full-system force buffers");
+    potential_->compute(box, atoms.type, atoms.position, atoms.potential, atoms.force,
                   atoms.virial);
   }
-
-  void notify_box_changed() { nep_->notify_box_changed(); }
 
   void apply_isotropic_box_scale(
       Box& box, DeviceAtoms& atoms, RuntimeOwnership& ownership, double factor)
@@ -576,11 +559,11 @@ class NepForce {
         box, atoms.position, box_scale_workspace_, atoms.counts.global_count,
         atoms.counts.local_count(), factor);
     ownership.refresh_box(box);
-    notify_box_changed();
+    potential_->notify_box_changed();
   }
 
  private:
-  std::unique_ptr<NEP> nep_;
+  std::unique_ptr<Potential> potential_;
   BoxScaleWorkspace box_scale_workspace_;
 };
 
@@ -689,7 +672,7 @@ void run_segment(
     Box& box,
     HostAtoms& identity,
     DeviceAtoms& atoms,
-    NepForce& force,
+    FullSystemForce& force,
     RuntimeOwnership& ownership,
     MpiRuntime& mpi)
 {
@@ -889,7 +872,13 @@ void run_m1_replicated(
 
   DeviceAtoms atoms(model.atoms);
   RankIoIsolation rank_io(mpi);
-  auto force = std::make_unique<NepForce>(std::move(potential), atoms.counts);
+  // The full-system NEP needs descriptors and reverse directed partials
+  // for all centers. Workspace allocation follows routing and occurs once.
+  const int local = checked_int(atoms.counts.local_count(), "local_count");
+  potential->allocate_workspace(local);
+  potential->N1 = 0;
+  potential->N2 = local;
+  auto force = std::make_unique<FullSystemForce>(std::move(potential));
   bool potential_seen = false;
   double time_step = 1.0 / TIME_UNIT_CONVERSION;
   std::optional<double> maximum_distance;
