@@ -46,6 +46,14 @@ python3 tests/mpi/check_environment.py --candidate ./build/dmg-md --devices 0 --
 
 更换工具链时使用新的构建目录。运行用户输入只需本仓库及上述依赖；维护者更新数值 golden 时使用该套清单登记的参考程序。性能测试直接使用站点安装的引擎。[L20 已测版本](../standards/cross-engine-reference.md#benchmark-engines)
 
+<a id="cli-identity"></a>
+
+### 核对程序和设备
+
+登录节点可从空目录运行 `dmg-md --help` 和 `dmg-md --version`。版本行给出项目版本和运行时源码 SHA-256。在 Git 工作树构建时还给出基线提交。构建目录的 `generated/build-identity.txt` 保存同一行。
+
+计算节点加载站点环境后，在已分配的两张卡上运行 `mpirun -n 2 dmg-md --probe-mpi-environment`，逐 rank 核对设备 UUID 和通信后端。探针无需模拟输入。准备好作业目录后，使用 `dmg-md` 或 `mpirun -n 2 dmg-md` 启动模拟。成功返回 0，输入或运行环境错误返回 1，命令行参数错误返回 2。
+
 ## 3. 运行一个能核对输出的单卡作业
 
 在上一步的 shell 继续执行。示例使用仓库附带的小型碳结构，先计算初始力，再做 6 步 NVE。每次运行使用新的作业目录，避免输出追加到上一次结果。

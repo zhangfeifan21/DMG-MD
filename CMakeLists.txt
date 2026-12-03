@@ -195,7 +195,20 @@ target_link_libraries(dmgmd_runtime PUBLIC
 )
 set_target_properties(dmgmd_runtime PROPERTIES CUDA_SEPARABLE_COMPILATION ON)
 
-add_executable(dmg-md src/dmgmd_main.cpp)
+# Refresh the identity on incremental builds, including after a new commit.
+set(identity_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
+add_custom_target(dmgmd_build_identity
+  COMMAND "${CMAKE_COMMAND}" "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+          "-DOUTPUT_DIR=${identity_dir}" "-DVERSION=${PROJECT_VERSION}"
+          -P "${CMAKE_CURRENT_SOURCE_DIR}/scripts/write_build_identity.cmake"
+  BYPRODUCTS "${identity_dir}/dmgmd_build_identity.hpp" "${identity_dir}/build-identity.txt"
+  VERBATIM)
+add_library(dmgmd_cli_main OBJECT src/dmgmd_main.cpp)
+target_link_libraries(dmgmd_cli_main PRIVATE dmgmd_runtime)
+add_dependencies(dmgmd_cli_main dmgmd_build_identity)
+target_include_directories(dmgmd_cli_main PRIVATE "${identity_dir}")
+
+add_executable(dmg-md $<TARGET_OBJECTS:dmgmd_cli_main>)
 target_link_libraries(dmg-md PRIVATE dmgmd_runtime)
 
 include(CTest)

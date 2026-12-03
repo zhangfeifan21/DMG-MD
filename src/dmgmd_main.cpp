@@ -1,3 +1,4 @@
+#include "dmgmd_build_identity.hpp"
 #include "dmgmd/input_error.hpp"
 #include "dmgmd/model.hpp"
 #include "dmgmd/mpi_runtime.hpp"
@@ -8,9 +9,12 @@
 #include <iostream>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <variant>
 
 namespace {
+
+constexpr char usage[] = "Usage: dmg-md [--help | --version | --probe-mpi-environment]\n";
 
 std::string describe_input_error(const dmgmd::InputError& error)
 {
@@ -28,11 +32,33 @@ std::string describe_input_error(const dmgmd::InputError& error)
 
 int main(int argc, char** argv)
 {
+  const std::string_view option = argc == 2 ? argv[1] : "";
+  if (option == "--help") {
+    std::cout << usage
+              << "  dmg-md                 Run a single-rank simulation using run.in and model.xyz.\n"
+                 "  mpirun -n N dmg-md     Run the same input on N MPI ranks, one GPU per rank.\n"
+                 "  --probe-mpi-environment  Check devices and communication without simulation input.\n"
+                 "  --version              Show the build version and source identity.\n"
+                 "Exit status: 0 success, 1 input or runtime failure, 2 invalid arguments.\n";
+    return EXIT_SUCCESS;
+  }
+  if (option == "--version") {
+    std::cout << DMGMD_BUILD_IDENTITY << '\n';
+    return EXIT_SUCCESS;
+  }
   // The acceptance runner invokes this mode before staging any MD input.  It
   // exercises the exact startup/device/backend path used by a real job, which
   // keeps Open MPI/UCX failures separate from parser, NEP, and trajectory bugs.
-  const bool environment_probe =
-      argc == 2 && std::string(argv[1]) == "--probe-mpi-environment";
+  const bool environment_probe = option == "--probe-mpi-environment";
+  if (argc > 1 && !environment_probe) {
+    if (argc == 2) {
+      std::cerr << "Unknown option: " << argv[1] << '\n';
+    } else {
+      std::cerr << "Unexpected argument: " << argv[2] << '\n';
+    }
+    std::cerr << usage;
+    return 2;
+  }
   try {
     dmgmd::MpiRuntime mpi(argc, argv);
     try {
@@ -43,11 +69,6 @@ int main(int argc, char** argv)
                     << " backend=" << mpi.backend_name() << '\n';
         }
         return EXIT_SUCCESS;
-      }
-      if (argc != 1) {
-        throw dmgmd::InputError(
-            dmgmd::SourceLocation{},
-            "usage: dmg-md [--probe-mpi-environment]");
       }
       const dmgmd::RunProgram program = dmgmd::parse_run_file("run.in");
       std::optional<std::string> potential_filename;

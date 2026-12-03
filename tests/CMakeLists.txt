@@ -35,6 +35,10 @@ add_test(
 set_tests_properties(dmgmd.domain_neighbor_cuda PROPERTIES SKIP_RETURN_CODE 77)
 
 find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+add_test(NAME dmgmd.cli_login_node
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/unit/test_cli.py
+          $<TARGET_FILE:dmg-md> ${PROJECT_BINARY_DIR}/generated/build-identity.txt)
+
 add_test(NAME dmgmd.npt_manifest
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_manifest.py)
 add_test(NAME dmgmd.npt_statistics
@@ -181,7 +185,7 @@ target_link_options(dmgmd_mpi_halo_lifecycle_tests PRIVATE
   -Wl,--wrap=cudaEventSynchronize -Wl,--wrap=cudaMemcpyAsync)
 
 # Same production runtime/main, with test-only controlled MPI completion delay.
-add_executable(dmgmd_overlap_schedule_tests ../src/dmgmd_main.cpp mpi/overlap_schedule_wrappers.cpp)
+add_executable(dmgmd_overlap_schedule_tests $<TARGET_OBJECTS:dmgmd_cli_main> mpi/overlap_schedule_wrappers.cpp)
 target_link_libraries(dmgmd_overlap_schedule_tests PRIVATE dmgmd_runtime)
 target_link_options(dmgmd_overlap_schedule_tests PRIVATE
   -Wl,--wrap=MPI_Isend -Wl,--wrap=MPI_Irecv -Wl,--wrap=MPI_Waitall
