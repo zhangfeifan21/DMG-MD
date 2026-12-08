@@ -21,3 +21,11 @@ Blocked by: 04
 ## 依据
 
 [V1.0 验收规格，用户故事 2、6、7、13、19、20](../../v1-release-readiness/spec.md) · [长程 profile 与矩阵](../../../tests/long_nve/README.md) · [冻结 golden 与误差约定](../../../docs/standards/golden-test-standard.md) · [决策 02 长短程参考迁移](../../v1-release-readiness/issues/02-long-regression-reference.md#answer) · [决策 05 八卡发布站点](../../v1-release-readiness/issues/05-eight-gpu-release-site.md#answer)
+
+## Comments
+
+2026-12-03，Codex 认领。核对 04 交接身份与 nightly 清单，四卡独占后运行。
+
+2026-12-03，已核验 04 交接的 13 份文件及三个 profile 的 90 项模型哈希。确认新旧 golden 各 20 个文件的注册身份，15 个逐字节相同。旧校准和 golden 保留原位。11:26 左右，独占四张 L20 启动 10,000 步 nightly，种子 0，P1/P2/P4、双后端。实测候选 SHA-256 为 `5e9cafceae145894f2f86717e088bd768c311f0585bef1a44e630c4bcac924a2`。独立日志、检查点和归档清单在 `~/DMG-MD-Project/scratch/ticket20-nightly-20261203/`。
+
+2026-12-03，nightly 在碳体系 HostStaged 单卡到四卡重启的能量漂移斜率绝对值处退出，候选 2.393804 × 10⁻¹¹、GPUMD 非劣上限 1.484693 × 10⁻¹¹ eV/(原子·fs)。该直接比较按冻结清单保留失败判定。工单 09 的 L20 方案 C 仅修订三材料 SCR 验收。日志与检查点留在本单证据目录。

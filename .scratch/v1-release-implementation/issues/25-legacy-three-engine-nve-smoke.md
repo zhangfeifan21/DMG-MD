@@ -21,3 +21,9 @@ Blocked by: 01, 05
 ## 依据
 
 [V1.0 验收规格，用户故事 13、19、21、22](../../v1-release-readiness/spec.md) · [决策 06 同卡数引擎来源与 NPT 可比性](../../v1-release-readiness/issues/06-three-engine-provenance.md#answer) · [现有计时入口和 profile](../../../tests/benchmark/README.md) · [跨引擎来源、物理量与单位约定](../../../docs/standards/cross-engine-reference.md) · [L20 的 LAMMPS 参考核验](../../../docs/status/validation/lammps-reference.md) · [决策 04 区组计时与 DN5 默认策略](../../v1-release-readiness/issues/04-dn5-timing-and-adoption.md#answer)
+
+## Comments
+
+2026-12-03，Codex 认领。核验 01 冻结输入、四引擎实际身份与 05 区组计量，正式计时独占四卡。
+
+2026-12-03，三种百万原子冻结留出帧均已用工单 15 候选重算，静态逐原子结果与已验收输出字节一致。P1 四引擎、P2/P4 三引擎共 30 个 32 步 NVE 作业全部完成，实耗 0.200 GPU·小时，各作业复核原势、实际势、程序及物理设备。两个故意错配的后端和 GPU 绑定负例均遭拒绝。另以四种引擎各一个真实作业读回百万原子末帧。30 格的 150 个计时先导已登记但未启动，预计 187.92 GPU·小时；含先导及 3～5 个正式区组约 1,324.75～2,082.63 GPU·小时。四卡独占节点排期约 31.6～49.7 天，获批预算与预约后执行，正式区组 0 个。逐格证据及冻结输入在 `~/DMG-MD-Project/scratch/ticket25-nve-20261203/`。

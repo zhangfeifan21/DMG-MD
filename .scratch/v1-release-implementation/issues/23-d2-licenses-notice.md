@@ -1,6 +1,6 @@
 # 23: D2 核查许可证与第三方分发范围
 
-Status: ready-for-agent
+Status: needs-info
 
 Blocked by: None (can start immediately)
 
@@ -18,3 +18,9 @@ Blocked by: None (can start immediately)
 ## 依据
 
 [V1.0 验收规格，用户故事 8、16、18、20](../../v1-release-readiness/spec.md) · [正式发布验收](../../../docs/plans/dmg-md-v1.0-development-workflow.md#发布验收) · [原生部署与环境自检](../../../docs/operations/deployment.md)
+
+## Comments
+
+2026-12-03，Codex 认领。逐文件核对许可、来源及候选随附范围。
+
+2026-12-03，维护者决定暂缓确认原创代码的许可证，本轮只准备候选清单。对照提交 `979ca1c61522` 的 447 个文件逐项登记了 Git 对象、SHA-256、来源、已有声明和拟处置。21 个兼容文件保留 GPL-3.0-or-later 文件头，另有 1 个诊断内核待复核。3 份仓库内 NEP 权重匹配普通 GPUMD 的固定提交，权重分发授权待确认。清单及核验依据在 `~/DMG-MD-Project/scratch/ticket23-dist-20261203/`。正式分发范围待确认。
