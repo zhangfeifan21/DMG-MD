@@ -35,6 +35,9 @@ add_test(
 set_tests_properties(dmgmd.domain_neighbor_cuda PROPERTIES SKIP_RETURN_CODE 77)
 
 find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+add_test(NAME dmgmd.potential_inputs
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/unit/test_potential_inputs.py
+          $<TARGET_FILE:dmg-md>)
 add_test(NAME dmgmd.cli_login_node
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/unit/test_cli.py
           $<TARGET_FILE:dmg-md> ${PROJECT_BINARY_DIR}/generated/build-identity.txt)

@@ -161,11 +161,17 @@ CommandData parse_command(
 {
   const std::string& keyword = tokens.front();
   if (keyword == "potential") {
-    if (tokens.size() == 3) {
-      unsupported(source, "potential partition direction");
+    if (tokens.size() < 2 || tokens.size() > 3) {
+      fail(source, "expected potential <file> [max_neighbor]");
     }
-    require_size(tokens, 2, source, "potential should have 1 parameter");
-    return PotentialCommand{tokens[1]};
+    PotentialCommand command{tokens[1], std::nullopt};
+    if (tokens.size() == 3) {
+      if (tokens[2] == "x" || tokens[2] == "y" || tokens[2] == "z") {
+        unsupported(source, "potential partition direction");
+      }
+      command.max_neighbor = parse_int(tokens[2], source, "max_neighbor");
+    }
+    return command;
   }
   if (keyword == "velocity") {
     if (tokens.size() != 2 && tokens.size() != 4) {

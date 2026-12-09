@@ -68,6 +68,21 @@ void test_unsupported_nep_versions()
   }
 }
 
+void test_potential_element_order()
+{
+  const std::filesystem::path root = DMGMD_SOURCE_DIR;
+  const auto fixtures = root / "tests/unit/fixtures";
+  const auto model_file = (root / "tests/baseline/inputs/multi_nvt_restart/model.xyz").string();
+  const auto lj = dmgmd::load_potential_metadata((fixtures / "lj-order.header").string());
+  const auto eam = dmgmd::load_potential_metadata((fixtures / "eam-order.header").string());
+  const auto lj_model = dmgmd::parse_model_file(model_file, lj);
+  const auto eam_model = dmgmd::parse_model_file(model_file, eam);
+  expect(!lj.max_neighbor && eam.max_neighbor == 400, "incorrect potential neighbor defaults");
+  // The same model starts with O then H; their type IDs follow each potential.
+  expect(lj_model.atoms.type[0] == 1 && lj_model.atoms.type[1] == 0, "wrong LJ type IDs");
+  expect(eam_model.atoms.type[0] == 0 && eam_model.atoms.type[1] == 1, "wrong EAM type IDs");
+}
+
 void test_units_and_defaults()
 {
   const std::filesystem::path root = DMGMD_SOURCE_DIR;
@@ -90,6 +105,7 @@ int main()
     test_committed_models();
     test_units_and_defaults();
     test_unsupported_nep_versions();
+    test_potential_element_order();
   } catch (const std::exception& error) {
     std::cerr << "model parser test failure: " << error.what() << '\n';
     return 1;

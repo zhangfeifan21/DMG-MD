@@ -11,6 +11,7 @@ namespace dmgmd {
 
 struct PotentialCommand {
   std::string filename;
+  std::optional<int> max_neighbor;
 };
 
 struct VelocityCommand {

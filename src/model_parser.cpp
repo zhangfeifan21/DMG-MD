@@ -193,9 +193,17 @@ std::vector<Property> parse_properties(
   std::vector<Property> properties;
   std::size_t offset = 0;
   for (std::size_t index = 0; index < tokens.size(); index += 3) {
+    if (std::any_of(properties.begin(), properties.end(), [&](const Property& p) {
+          return p.name == tokens[index];
+        })) {
+      fail(file, 2, source_line, "duplicate Properties field '" + tokens[index] + "'");
+    }
     const int width = parse_int(tokens[index + 2], file, 2, source_line, "property width");
     if (width <= 0 || tokens[index + 1].empty()) {
       fail(file, 2, source_line, "property width should be > 0");
+    }
+    if ((tokens[index] == "pos" || tokens[index] == "vel") && width != 3) {
+      fail(file, 2, source_line, tokens[index] + " should have three components");
     }
     properties.push_back(
         Property{lowercase(tokens[index]), tokens[index + 1].front(), width, offset});
@@ -253,7 +261,7 @@ void HostAtoms::validate() const
   }
 }
 
-PotentialMetadata load_potential_metadata(const std::string& filename)
+PotentialMetadata load_potential_metadata(const std::string& filename, std::optional<int> max_neighbor)
 {
   std::ifstream input(filename);
   std::string line;
@@ -265,14 +273,47 @@ PotentialMetadata load_potential_metadata(const std::string& filename)
     fail(filename, 1, line, "potential header should have at least 3 items");
   }
   static const std::array<std::string_view, 2> supported{"nep4", "nep4_zbl"};
-  if (std::find(supported.begin(), supported.end(), tokens[0]) == supported.end()) {
-    fail(filename, 1, line, "unsupported NEP model '" + tokens[0] + "'");
+  const auto& version = tokens.front();
+  const bool eam = version == "eam/alloy";
+  if (!eam && version != "lj" &&
+      std::find(supported.begin(), supported.end(), version) == supported.end()) {
+    if (version.rfind("nep", 0) == 0) {
+      fail(filename, 1, line, "unsupported NEP model '" + version + "'");
+    }
+    fail(filename, 1, line, "unknown potential type '" + version + "'");
   }
   const int type_count = parse_int(tokens[1], filename, 1, line, "number of atom types");
-  if (type_count <= 0 || tokens.size() != static_cast<std::size_t>(type_count + 2)) {
+  if (type_count <= 0 || tokens.size() - 2 != static_cast<std::size_t>(type_count)) {
     fail(filename, 1, line, "potential header atom-symbol count mismatch");
   }
-  return PotentialMetadata{tokens[0], {tokens.begin() + 2, tokens.end()}};
+  PotentialMetadata metadata{version, {tokens.begin() + 2, tokens.end()}, max_neighbor};
+  for (auto it = metadata.symbols.begin(); it != metadata.symbols.end(); ++it) {
+    if (std::find(metadata.symbols.begin(), it, *it) != it) {
+      fail(filename, 1, line, "duplicate potential element '" + *it + "'");
+    }
+  }
+  if (eam) {
+    metadata.max_neighbor = max_neighbor.value_or(400);
+    if (*metadata.max_neighbor < 1 || *metadata.max_neighbor > 1024) {
+      fail(filename, 1, line, "eam/alloy max_neighbor must be in [1, 1024]");
+    }
+    // GPUMD treats the first three lines as setfl comments. Line 1 also
+    // identifies the DMG-MD atom types, so the two element lists must agree.
+    for (std::size_t n = 2; n <= 4; ++n) {
+      if (!std::getline(input, line)) {
+        fail(filename, n, {}, "missing eam/alloy setfl element declaration on line 4");
+      }
+    }
+    const auto elements = whitespace_tokens(line);
+    if (elements.size() != metadata.symbols.size() + 1 ||
+        parse_int(elements.front(), filename, 4, line, "setfl element count") != type_count ||
+        !std::equal(metadata.symbols.begin(), metadata.symbols.end(), elements.begin() + 1)) {
+      fail(filename, 4, line, "setfl element count and order must match the potential header");
+    }
+  } else if (max_neighbor) {
+    fail(filename, 1, line, "max_neighbor is only supported for eam/alloy, not '" + version + "'");
+  }
+  return metadata;
 }
 
 Model parse_model_file(const std::string& filename, const PotentialMetadata& potential)

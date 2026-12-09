@@ -10,7 +10,7 @@ DMG-MD 启动入口是 `src/dmgmd_main.cpp`。命令和模型分别由 `src/run_
 
 每个作业使用一个势文件，运行单 bead 经典分子动力学模拟。当前接受 NEP4 和 NEP4-ZBL。NEP3、NEP5（含其 ZBL 变体）、temperature、dipole、polarizability、charge 模型和多势组合均拒绝。
 
-LJ 和 EAM/alloy 仍待实现。生产版要求多卡必须有局部求力实现，这两种势先交付通过数值验收的单卡版本。Tersoff、Langevin 和 BAOAB 是后续候选。[生产多卡路由](architecture-decisions.md#production-domain-routing)、[开发进度](../plans/dmg-md-v1.0-progress.md)
+LJ 和 EAM/alloy 已支持势头识别和元素映射，求力由后续工单实现。若用这两种势启动，程序会在首步前报告类型和文件位置。[输入验收](../status/validation/baseline-results.md#l20-potential-input-20261209) 生产版要求多卡必须有局部求力实现，这两种势先交付通过数值验收的单卡版本。Tersoff、Langevin 和 BAOAB 是后续候选。[生产多卡路由](architecture-decisions.md#production-domain-routing)、[开发进度](../plans/dmg-md-v1.0-progress.md)
 
 | 系综 | 全量复制模式 | 局部域分解模式 |
 | --- | --- | --- |
@@ -83,9 +83,11 @@ ANN num_neurons 0
 
 | 项 | 实际行为 |
 | --- | --- |
-| version token | DMG-MD 入口的 `load_potential_metadata` 只接受 `nep4`、`nep4_zbl`。上游 `NEP::NEP()` 的其他分支见 `src/force/nep.cu:108-143` |
+| version token | 对 NEP 势，入口只接受 `nep4`、`nep4_zbl`。上游 `NEP::NEP()` 的其他分支见 `src/force/nep.cu:108-143` |
 | `num_types` | int；第一行 token 总数必须正好 `2+num_types` |
 | symbols | 定义 model species→type 映射；同时在内置元素表查 Z。未知 symbol 的 Z 保持 0，代码不报错 (`nep.cu:157-166`) |
+
+元素按势头顺序映射到类型编号。重复元素、结构中无法映射的元素及重复的 `Properties` 字段均报告输入错误。EAM/alloy 的 setfl 第 4 行须与势头声明的元素个数和顺序一致。
 
 参考入口差异：`Force::parse_potential()` 的白名单还列出 `nep3*` (`src/force/force.cu:128-138`)，但 `NEP::NEP()` 随即拒绝这些版本。DMG-MD 的入口按上表识别版本。
 
@@ -125,7 +127,7 @@ ANN num_neurons 0
 
 | 命令 | 支持语法 | 校验 / 语义 |
 | --- | --- | --- |
-| potential | `potential FILE` | 必须在 run 前；第二条 potential 或第三方向参数拒绝 |
+| potential | `potential FILE [max_neighbor]` | 每个作业声明一次。仅 EAM/alloy 接受最大邻居数，默认 400，整数范围 1～1024。方向参数尚未支持 |
 | velocity | `velocity T [ANY_TOKEN SEED]` | T>0 K；四 token 形式读取最后的 int seed，第三 token 不校验 |
 | time_step | `time_step DT [MAX_DISTANCE]` | DT 为有限实数 fs，默认 1 fs；可选最大距离>0 Å，按全局 owned 最大速度限步。NHC/BDP/NPT 要求固定有限正步长且不接受 MAX_DISTANCE；旧系综负 DT 边界未验收 |
 | ensemble | `ensemble nve` / `ensemble nvt_ber T1 T2 TAU` | T1/T2>0 K，TAU≥1；目标按 step/steps 插值；run 必须已有 ensemble |

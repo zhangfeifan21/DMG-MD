@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -27,6 +28,7 @@ struct BoxData {
 struct PotentialMetadata {
   std::string version;
   std::vector<std::string> symbols;
+  std::optional<int> max_neighbor;
 };
 
 struct HostAtoms {
@@ -56,7 +58,8 @@ struct Model {
   HostAtoms atoms;
 };
 
-PotentialMetadata load_potential_metadata(const std::string& filename);
+PotentialMetadata load_potential_metadata(
+    const std::string& filename, std::optional<int> max_neighbor = std::nullopt);
 Model parse_model_file(
     const std::string& filename,
     const PotentialMetadata& potential);

@@ -7,7 +7,6 @@
 
 #include <cstdlib>
 #include <iostream>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -71,27 +70,35 @@ int main(int argc, char** argv)
         return EXIT_SUCCESS;
       }
       const dmgmd::RunProgram program = dmgmd::parse_run_file("run.in");
-      std::optional<std::string> potential_filename;
+      const dmgmd::PotentialCommand* declaration = nullptr;
       for (const dmgmd::Command& command : program.commands) {
         if (const auto* potential = std::get_if<dmgmd::PotentialCommand>(&command.data)) {
-          if (potential_filename) {
+          if (declaration) {
             throw dmgmd::InputError(
                 command.source,
                 "multiple potential commands are unsupported in the replicated runtime");
           }
-          potential_filename = potential->filename;
+          declaration = potential;
         }
       }
-      if (!potential_filename) {
+      if (!declaration) {
         throw dmgmd::InputError(
             dmgmd::SourceLocation{"run.in", 0, {}},
             "run.in does not contain a potential command");
       }
 
       const dmgmd::PotentialMetadata potential =
-          dmgmd::load_potential_metadata(*potential_filename);
+          dmgmd::load_potential_metadata(declaration->filename, declaration->max_neighbor);
       dmgmd::Model model = dmgmd::parse_model_file("model.xyz", potential);
-      dmgmd::run_replicated(program, std::move(model), *potential_filename, argv[0], mpi);
+      if (potential.version == "lj" || potential.version == "eam/alloy") {
+        std::string message = "recognized " + potential.version + " potential";
+        if (potential.max_neighbor) {
+          message += " (max_neighbor=" + std::to_string(*potential.max_neighbor) + ")";
+        }
+        throw dmgmd::InputError({declaration->filename, 1, {}},
+            message + "; force evaluation is not implemented in this build");
+      }
+      dmgmd::run_replicated(program, std::move(model), declaration->filename, argv[0], mpi);
       return EXIT_SUCCESS;
     } catch (const dmgmd::InputError& error) {
       mpi.report_error("input", describe_input_error(error));

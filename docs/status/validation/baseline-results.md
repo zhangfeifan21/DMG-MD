@@ -70,3 +70,17 @@ TMPDIR="$RESULT_ROOT" python3 tests/long_nve/run_long_nve.py \
 python3 tests/baseline/run_baselines.py --candidate "$candidate" --device 0 --keep-work
 python3 tests/long_nve/run_long_nve.py --candidate "$candidate" --reference "$reference" --profile smoke --devices 0 --keep-work --ui plain --report "$report"
 ```
+
+<a id="l20-potential-input-20261209"></a>
+## 2026-12-09 势输入诊断与单卡 NEP 短程回归
+
+工单 16 候选基于 `047e409`，可执行文件 SHA-256 为 `21db6e72f7334966492c01e658b8f62aa81561b1fd63ce41bd4b2892e22a284f`。L20 上的 45 项 CPU 测试和 3 项设备 CTest 全部通过，跳过 0 项。实测普通 GPUMD `11ba6fb` 的 `potentials/lj/Ar_10A.txt` 和 `potentials/eam/CuNi.eam.alloy`，两者均能识别，程序在积分前报告相应求力实现待交付。23 个命令行用例逐项检查了输入、退出码、诊断和作业目录。
+
+4 个单卡短程 NEP 作业全部通过冻结的 GPUMD golden。能量、力、温度、晶格、位置和重启位置的最大绝对差均为 0。速度为 1.735e-18 Å/fs，重启速度为 8.674e-19 Å/fs，逐原子 virial 为 1.776e-15 eV。[基准输入与比较方法](../../../tests/baseline/README.md)
+
+在已加载 MPI/CUDA 环境的源码根目录执行下列命令，`build` 指向候选构建目录。可用单卡编号按站点选择。
+
+```bash
+ctest --test-dir "$build" --output-on-failure
+python3 tests/baseline/run_baselines.py --candidate "$build/dmg-md" --device 0 --keep-work
+```
