@@ -45,6 +45,8 @@ LAMMPS 的 `compute stress/atom NULL virial` 六列顺序为 xx、yy、zz、xy�
 
 ## 性能比较
 
+DMG-MD 兼容性按预先指定的数值参考和等效界限判断。对所列条件和观测量，与指定参考等效即满足该范围的实现正确性验收。普通 GPUMD 为主参考，LAMMPS 在同算法、同物理任务下提供独立交叉检查。参考间有分歧时分别报告并核对输入、单位、分派和统计精度。实验密度及独立热力学预测用于模型适用性诊断；确认输入或实现错误后复验。已冻结的直接回归按原判据留档。[L20 三材料 SCR 判据](../../.scratch/v1-release-readiness/issues/03-scr-science-protocol.md#scr-l20-c-v2)
+
 同一算例通过物理正确性检查后，才可用于正式计时。三个引擎使用相同算例、seed、GPU 集合、预热步数、正式步数和重复方案。GPUMD 由一个进程控制 P 张卡。LAMMPS 和 DMG-MD 启动 P 个 MPI rank，每个 rank 使用一张卡。LAMMPS 启动包装器为每个 rank 指定唯一的 GPU UUID，再以 `-k on g 1 -sf kk` 运行。
 
 | 引擎 | 第二段 MD 运行采用的计时字段 |

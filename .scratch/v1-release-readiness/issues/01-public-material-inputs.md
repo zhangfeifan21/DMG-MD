@@ -13,6 +13,8 @@ Parent: [DMG-MD V1.0 发布前的开发与验收](../map.md)
 
 ## Answer
 
+2026-12-02，以下记录工单 01 的百万原子输入制备与原计时示例。当前正式 SCR 使用[决策 03 的代表体系](03-scr-science-protocol.md#representative-scr)，百万原子正式 NPT 作业的步数由[决策 04 的选窗与确认规则](04-dn5-timing-and-adoption.md#timing-window)确定。
+
 **决议日期**: 2026-11-24  
 **容量探测结果**: `~/DMG-MD-Project/scratch/capacity-probe-20261123-r2/results.json`
 

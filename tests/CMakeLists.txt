@@ -84,6 +84,8 @@ add_executable(dmgmd_domain_scr_scalar_mpi npt/domain_scr_scalar_mpi.cpp)
 target_link_libraries(dmgmd_domain_scr_scalar_mpi PRIVATE dmgmd_ensemble_control MPI::MPI_CXX)
 add_library(dmgmd_domain_npt_pmpi SHARED npt/domain_npt_pmpi.cpp)
 target_link_libraries(dmgmd_domain_npt_pmpi PRIVATE MPI::MPI_CXX)
+add_test(NAME dmgmd.three_material_scr_pilot
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_three_material_scr_pilot.py)
 add_test(NAME dmgmd.domain_npt_geometry_oracle
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_domain_geometry_oracle.py)
 add_test(NAME dmgmd.domain_npt_rounding_cell_oracle

@@ -18,7 +18,7 @@ Blocked by: None (can start immediately)
 - [x] 在作业目录按冻结频率写 thermo，并写一帧末态结构。核对实出文件，记录无法关闭的额外输出和 rank 0 汇总成本。记录末行 thermo 到退出的尾段，任一引擎尾段超过自身墙钟 1% 时同时给出扣除尾段后的配对比值。
   - 六个作业均在同一服务器 ext4 云盘写出 20 行 thermo、一帧 5,760 原子的 restart，另有 `neighbor.out`。三个区组均触发扣尾，扣尾比为 0.6707。独立双卡 4 步诊断中，rank 0 汇集与写出的普通步合计 0.011099042 秒。见 `completion/verification.json` 和 `completion/rank0-schema/stdout.log`。
 
-- [x] 验证两条重复数分支。正式 NPT 每格先导 10,000 步、重复 5 次，若轮间变异系数 >2%，选 5 个正式区组，否则选 3 个。正式采样前冻结。每区组各引擎另跑 1,000 步预热并保存日志，完整正式轨迹各跑 100,000 步。
+- [x] 验证两条重复数分支。当时验证的协议为每格先导 10,000 步、重复 5 次，若轮间变异系数 >2%，选 5 个正式区组，否则选 3 个。正式采样前冻结。每区组各引擎另跑 1,000 步预热并保存日志，完整正式轨迹各跑 100,000 步。
   - 测试用五个先导样本验证两条分支，样本 CV 恰好为 2% 时冻结 3 个区组，超过 2% 时冻结 5 个。测试也核对了每个正式区组的预热顺序与阶段步数。见 [区组测试](../../../tests/benchmark/test_paired_timing.py) 和 `completion/paired-tests-final.log`。本单实机试跑每次 2,000 步，三材料正式采样由后续工单执行。
 
 - [x] 用 `order_seed 20260922` 重放每个区组内按材料随机交错的顺序。独占 4 × L20，配对作业串行，P=1 用 GPU 0，P=2 用同 NUMA 的 0、1，P=4 用 0 至 3。跨 NUMA 的 0、2 只作自身强扩展补充。记录实际绑卡、CPU 总预算、时钟、功率和输出介质。
@@ -46,3 +46,5 @@ Blocked by: None (can start immediately)
 2026-11-27，完成验证。独占 4 × L20，在 GPU 0 上串行执行三个区组，普通 GPUMD 和 DMG-MD 的 6/6 个碳 Berendsen 短作业均有效。每次 2,000 步，5,760 原子。按原始时长独立复算，普通 GPUMD / DMG-MD 的进程墙钟比为 0.6708，95% 区间为 [0.6285, 0.7159]。三个区组均另报扣尾比。双卡独立验证了 rank 0 的汇集与写出成本。最终 40 项计时专项和完整 45 项 CTest 均通过。
 
 重复数两条分支、随机顺序重放、手算 t 区间、三个故障区组的整对排除及基于实测步时的预算均已核验。交付[配对计时入口](../../../tests/benchmark/README.md#按区组运行与复算配对作业)、[逐工单预算模板](../../../tests/benchmark/paired_budget_template.json)和[实机结果](../../../docs/status/performance/npt-benchmarks.md#paired-timing-smoke-20261127)。L20 原始证据在 `../scratch/paired-timing-20261127/`，最终清单、六份原始记录、独立复算和测试日志在 `completion/`，最终批次为 `serial-2/`。
+
+2026-12-02，原结单记录中的 100,000 步反映已验证的工具版本。百万原子正式 NPT 步数改按[决策 04 的选窗规则](../../v1-release-readiness/issues/04-dn5-timing-and-adoption.md#timing-window)确定。当前 `paired_timing.py` 的 `PHASE_STEPS` 仍固定先导及正式长度。支持 20,000 步候选先导、实际窗口确认及变长正式样本的实施和验证由 13 接续，10–12 复用。

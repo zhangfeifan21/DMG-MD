@@ -9,7 +9,7 @@ V1.0 尚未发布。G-A、G-B 和局部 NPT 的 DN0–DN4 已在各自的单节�
 | 功能 | 已有实现和证据 | 剩余工作 |
 | --- | --- | --- |
 | NEP 及 NVE/NVT | NEP4、NEP4-ZBL，NVE、Berendsen、NHC 和 BDP；已有局部域分解、边界交换、迁移及跨 rank restart 回归 | 统一所有生产系综的多卡入口，覆盖小盒、混合段和重启 |
-| 各向同性 NPT | G-B 覆盖 216 原子碳的全量复制，DN4 覆盖 5,760 原子碳的指定局部及对照配置。当前局部 NPT 需显式启用 | 三种最终生产输入的科学验证、生产分派、三项外部对标的独占计时。既有碳 DN4 只覆盖其冻结输入 |
+| 各向同性 NPT | G-B 覆盖 216 原子碳的全量复制，DN4 覆盖 5,760 原子碳的指定局部及对照配置。当前局部 NPT 需显式启用 | 三种代表体系的 SCR 科学验证、百万原子最终候选的生产分派、三项外部对标的独占计时。既有碳 DN4 只覆盖其冻结输入 |
 | 势函数 | 全系统路径通过 `FullSystemForce` 调用 NEP4、NEP4-ZBL，盒或坐标缩放后使邻居缓存失效。[C0 回归](../status/validation/baseline-results.md#l20-force-interface-20261203)。NEP、LJ 和 EAM/alloy 共享势声明和输入检查。[C1 验收](../status/validation/baseline-results.md#l20-potential-input-20261209) | C2 LJ、C3 EAM/alloy 和 C5 联合验收。LJ/EAM 首版按单卡验收 |
 | 发布 | 已有原生 CMake、GPU/MPI 探针和测试输入 | 正式 CLI 和版本、许可证与第三方声明、候选包复建、性能回归和发布签署 |
 
@@ -17,7 +17,7 @@ V1.0 尚未发布。G-A、G-B 和局部 NPT 的 DN0–DN4 已在各自的单节�
 
 ### 1. 冻结三种公开输入，确定引擎与可比工况
 
-工单 01 已冻结公开碳、水、FCC 铜的百万原子共同起点。三种材料均完成四引擎独立末帧静态终验与短程重放。工单 09 从这些快照启动独立轨迹，按 SCR 科学验收规程判定。[输入与校验方法](../../tests/npt/public_inputs/README.md) · [终验记录](../status/validation/npt-validation.md#public-inputs-20261127)
+工单 01 已冻结公开碳、水、FCC 铜的百万原子共同起点。三种材料均完成四引擎独立末帧静态终验与短程重放。这些快照用于百万原子运行验证与性能。工单 09 改用碳 5,760、水 7,680、铜 8,192 原子的代表盒在 L20 按方案 C 第二版判定三个均值与普通 GPUMD 的 SCR 等效性，另查密度与结构。每材料 10 个工况、24 项主比较。碳、铜已通过；水的两个平均体积区间跨界，另缺 6 个配置。水的追加登记及八卡验收待定。[三材料判定](../status/validation/npt-validation.md#scr-three-material-20261209)已完成的大体系先导按原输入、配置和时长引用。[输入与校验方法](../../tests/npt/public_inputs/README.md) · [终验记录](../status/validation/npt-validation.md#public-inputs-20261127)
 
 普通 GPUMD 兼作数值参考和同卡数性能对手，LAMMPS 选 KOKKOS CUDA 的 MatPL NEP 路径。核对两者的同卡数配置、势及控压算法。WPE 1.0.0 已有三材料的单卡短程与静态记录，正式运行记录所用构建，并从作业日志核对实际后端。
 

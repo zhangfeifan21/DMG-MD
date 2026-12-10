@@ -47,7 +47,7 @@ python3 tests/benchmark/paired_timing.py run "$OUT/sample-plan.json" "$OUT/sampl
 
 每个阶段的配置给出 `engine`、`input_dir`、`command`（绝对可执行路径及参数列表）、`inputs` 和 `binaries`（文件名与 SHA-256 对照）、`steps`、`thermo_interval`、`atoms` 和 `ranks`。绑核由启动命令实施，驱动在运行中核验。DMG-MD 另填 `expected_backend` 和 `expected_domain_mode`。LAMMPS 格子用 `input_equivalence` 登记共同快照、原势及已验证的转换证据。无法关闭的额外输出在 `extra_outputs` 按文件登记原因。可运行的测试配置见 [CPU 端到端用例](test_paired_timing.py)。
 
-短作业使用 `variants.smoke`。准备正式采样时，在同一配置中登记 `pilot`、`warmup` 和 `sample`。先导每格 10,000 步 × 5 次。进程墙钟的样本 CV 大于 2% 时正式运行 5 个区组，其余运行 3 个区组。每个正式区组开始前各作业单独预热 1,000 步，正式轨迹各 100,000 步。两侧重复数不同时，配对区间使用共同区组，各侧绝对时间计入全部有效重复。
+短作业使用 `variants.smoke`。准备正式采样时，在同一配置中登记 `pilot`、`warmup` 和 `sample`。先导每格 10,000 步 × 5 次。进程墙钟的样本 CV 大于 2% 时正式运行 5 个区组，其余运行 3 个区组。每个正式区组开始前各作业单独预热 1,000 步，当前运行器的 `sample` 固定为 100,000 步。2026-12-02 修订后的百万原子 NPT 规程按两侧步时、配对比稳定性及重建、输出覆盖选窗，维护者确认实际窗口后才冻结。工单 13 须先扩展运行器并验证，再供内部和外部正式计时使用。两侧重复数不同时，配对区间使用共同区组，各侧绝对时间计入全部有效重复。
 
 每项作业的 `audit.json` 记录区组、执行顺序和实际资源。`work/paired-job.json` 记录输入及程序身份、启动阶段、引擎用时、thermo 时间窗口、退出状态和输出检查。`replay` 校验冻结清单与原始记录后重算 `summary.json`。第 1,000 步和末步给出稳态步时。尾段上界超过自身墙钟 1% 时同时给出扣尾区间，并标明阈值判定是否受观察精度影响。
 

@@ -1,0 +1,513 @@
+{
+  "protocol": "L20-C-v2",
+  "decision_date": "2026-12-09",
+  "new_comparisons_per_material": 24,
+  "evidence_basis": "carry forward prespecified means with original simultaneous intervals",
+  "materials": {
+    "carbon": {
+      "status": "PASS",
+      "completed_jobs": 80,
+      "gpu_hours": 50.96549357868628,
+      "passed": 24,
+      "inconclusive": 0,
+      "missing_candidates": [],
+      "limits": {
+        "temperature_difference_K": [
+          -6,
+          6
+        ],
+        "pressure_difference_GPa": [
+          -0.1,
+          0.1
+        ],
+        "relative_mean_volume_difference": [
+          -0.0025,
+          0.0025
+        ]
+      },
+      "source_report": "formal-analysis-carbon.json",
+      "source_sha256": "231d6e9d6caf1bfcf2267bccd5a8d449afa75f8f81f9702e857c4f06f6f1a561",
+      "registration_sha256": "96c880187ec424479c4b727e01323ca6db14597110bc2e11b6e6eff4f1f6a81f",
+      "original_family_size": 32,
+      "existing_simultaneous_intervals": {
+        "base-p1": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.00023617079811876648,
+              0.00015054926954937583
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -2.9555688457564446e-05,
+              3.345176427574341e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -1.2999027855497344e-06,
+              1.8771025233582726e-06
+            ],
+            "decision": "PASS"
+          }
+        },
+        "base-p2-HostStaged-affine": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.00026126116435016834,
+              0.00015780482320990014
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -2.473700801058016e-05,
+              2.9294762279597714e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -1.2295492669361483e-06,
+              1.7765716300066556e-06
+            ],
+            "decision": "PASS"
+          }
+        },
+        "base-p2-CudaAware-affine": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.00026126116435016834,
+              0.00015780482320990014
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -2.473700801058016e-05,
+              2.9294762279597714e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -1.2295492669361483e-06,
+              1.7765716300066556e-06
+            ],
+            "decision": "PASS"
+          }
+        },
+        "base-p4-HostStaged-affine": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.0001480577352686344,
+              0.0001380190033251386
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -3.5269864884230224e-05,
+              5.5447207114255535e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -1.1731416798162869e-06,
+              1.495325165309332e-06
+            ],
+            "decision": "PASS"
+          }
+        },
+        "base-p4-CudaAware-affine": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.0001480577352686344,
+              0.0001380190033251386
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -3.5269864884230224e-05,
+              5.5447207114255535e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -1.1731416798162869e-06,
+              1.495325165309332e-06
+            ],
+            "decision": "PASS"
+          }
+        },
+        "half-p1": {
+          "temperature_difference_K": {
+            "interval": [
+              -6.145436885409694e-05,
+              8.345201094157694e-05
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -3.5144490448181966e-05,
+              3.391132927141994e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -5.524594544434925e-07,
+              1.01575932645158e-06
+            ],
+            "decision": "PASS"
+          }
+        },
+        "half-p2-HostStaged-affine": {
+          "temperature_difference_K": {
+            "interval": [
+              -9.595719172361683e-05,
+              5.4462960232906285e-05
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -3.3428122483634345e-05,
+              4.402075137680023e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -4.41355218529832e-07,
+              1.039263015631995e-06
+            ],
+            "decision": "PASS"
+          }
+        },
+        "half-p4-CudaAware-affine": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.00016558382398041972,
+              7.029008456842132e-05
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -3.0571909720539624e-05,
+              2.8525666427802634e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -7.050827423181033e-07,
+              7.334777655398559e-07
+            ],
+            "decision": "PASS"
+          }
+        }
+      }
+    },
+    "water": {
+      "status": "INCONCLUSIVE",
+      "completed_jobs": 24,
+      "gpu_hours": 34.84709255884511,
+      "passed": 4,
+      "inconclusive": 2,
+      "missing_candidates": [
+        "base-p2-CudaAware-affine",
+        "base-p2-HostStaged-affine",
+        "base-p4-HostStaged-affine",
+        "half-p1",
+        "half-p2-HostStaged-affine",
+        "half-p4-CudaAware-affine"
+      ],
+      "limits": {
+        "temperature_difference_K": [
+          -6,
+          6
+        ],
+        "pressure_difference_GPa": [
+          -0.003,
+          0.003
+        ],
+        "relative_mean_volume_difference": [
+          -0.0025,
+          0.0025
+        ]
+      },
+      "source_report": "results.json",
+      "source_sha256": "901e7a8d37420f0059fa19eebfcb00fc20685c13466e466317a09939962c49ec",
+      "registration_sha256": "b7f172173ffb4b0eaf611c856f927883e12d3b7a91f2739a4834909b60367fb3",
+      "original_family_size": 32,
+      "existing_simultaneous_intervals": {
+        "base-p1": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.0019948097840971845,
+              0.0015071622394059112
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -7.470234568984129e-05,
+              7.295536206072492e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -0.0034671800994241636,
+              0.0031688926793527056
+            ],
+            "decision": "INCONCLUSIVE"
+          }
+        },
+        "base-p4-CudaAware-affine": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.0022266140858983206,
+              0.0014732696274342026
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -6.850696689096634e-05,
+              9.678924922378728e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -0.0033574597079110593,
+              0.0024867713007825534
+            ],
+            "decision": "INCONCLUSIVE"
+          }
+        }
+      }
+    },
+    "copper": {
+      "status": "PASS",
+      "completed_jobs": 80,
+      "gpu_hours": 14.125968761808213,
+      "passed": 24,
+      "inconclusive": 0,
+      "missing_candidates": [],
+      "limits": {
+        "temperature_difference_K": [
+          -6,
+          6
+        ],
+        "pressure_difference_GPa": [
+          -0.1,
+          0.1
+        ],
+        "relative_mean_volume_difference": [
+          -0.0025,
+          0.0025
+        ]
+      },
+      "source_report": "formal-analysis-copper.json",
+      "source_sha256": "0dc5b11bf35e7a44156e133ff8c2e62fc91e9c701ad3359788d48082e3144498",
+      "registration_sha256": "96c880187ec424479c4b727e01323ca6db14597110bc2e11b6e6eff4f1f6a81f",
+      "original_family_size": 32,
+      "existing_simultaneous_intervals": {
+        "base-p1": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.0012312942547957118,
+              0.0012315805297940866
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -6.120092839506682e-05,
+              5.454752994806916e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -3.735173969851402e-06,
+              5.639116019862305e-06
+            ],
+            "decision": "PASS"
+          }
+        },
+        "base-p2-HostStaged-affine": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.0013129371496437337,
+              0.0015278068951828103
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -4.358587203273886e-05,
+              4.9536003959557835e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -5.432501392128913e-06,
+              8.563847564476264e-06
+            ],
+            "decision": "PASS"
+          }
+        },
+        "base-p2-CudaAware-affine": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.0013129371496437337,
+              0.0015278068951828103
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -4.358587203273886e-05,
+              4.9536003959557835e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -5.432501392128913e-06,
+              8.563847564476264e-06
+            ],
+            "decision": "PASS"
+          }
+        },
+        "base-p4-HostStaged-affine": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.00124726144484133,
+              0.001274448757739743
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -5.2944926145748796e-05,
+              4.725703780684011e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -5.394316132608931e-06,
+              5.121768766173971e-06
+            ],
+            "decision": "PASS"
+          }
+        },
+        "base-p4-CudaAware-affine": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.00124726144484133,
+              0.001274448757739743
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -5.2944926145748796e-05,
+              4.725703780684011e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -5.394316132608931e-06,
+              5.121768766173971e-06
+            ],
+            "decision": "PASS"
+          }
+        },
+        "half-p1": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.0009549760844602239,
+              0.0012925240077258301
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -4.2832963570534885e-05,
+              4.359755649727446e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -4.048348977916854e-06,
+              4.584396637705374e-06
+            ],
+            "decision": "PASS"
+          }
+        },
+        "half-p2-HostStaged-affine": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.001202014416907904,
+              0.0014090319435295065
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -5.353071164079431e-05,
+              4.2239383744198886e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -5.604558285702638e-06,
+              5.027078420090713e-06
+            ],
+            "decision": "PASS"
+          }
+        },
+        "half-p4-CudaAware-affine": {
+          "temperature_difference_K": {
+            "interval": [
+              -0.001073883007946863,
+              0.0013335219093593724
+            ],
+            "decision": "PASS"
+          },
+          "pressure_difference_GPa": {
+            "interval": [
+              -4.4258324760144e-05,
+              3.240562473383553e-05
+            ],
+            "decision": "PASS"
+          },
+          "relative_mean_volume_difference": {
+            "interval": [
+              -3.2133178261336795e-06,
+              2.6090593315824615e-06
+            ],
+            "decision": "PASS"
+          }
+        }
+      }
+    }
+  }
+}

@@ -15,15 +15,15 @@ Label: wayfinder:map
 
 ## Decisions so far
 
-- [三种公开算例按什么规模和快照冻结](issues/01-public-material-inputs.md): 单档 100-120万原子，长宽比2.75，GPUMD 制备（10 万步 Berendsen、2 万步 SCR，水先后续跑两段 50 ps），报告体积 ESS 作诊断，四引擎静态验证后冻结，10万步正式benchmark
+- [三种公开算例按什么规模和快照冻结](issues/01-public-material-inputs.md): 单档 100-120万原子，长宽比2.75，GPUMD 制备（10 万步 Berendsen、2 万步 SCR，水先后续跑两段 50 ps），报告体积 ESS 作诊断，四引擎静态验证后冻结，百万原子输入用于运行验证及性能计时，步数见决策 04
 
 - [长程回归怎样衔接 GPUMD 5.9.1 短程基线](issues/02-long-regression-reference.md): 长短程数值参考同锁 5.9.1 `11ba6fb`，性能计时只记版本；新校准后依次过 smoke、nightly、P4 release，容差不变；旧结果归档到被忽略的 archive/
 
-- [三种 SCR 工况各用什么统计标准验收](issues/03-scr-science-protocol.md) 每种材料对 103 个区间作 95% 同时验收，按 90% 的整组通过概率目标选择采样预算，三种材料合计至少 408 条正式独立链。
+- [三材料 SCR 软件等效](issues/03-scr-science-protocol.md#scr-l20-c-v2) 按三个均值判定，每材料 8 个候选、24 项直接比较。碳、铜通过，水的平均体积精度和配置覆盖待补。
 
-- [三项对标怎样采样并据此选择局部 NPT 缓存策略](issues/04-dn5-timing-and-adoption.md): 进程墙钟为主指标，每格 3 个随机区组（变异系数超过 2% 增至 5），用对数配对 t 区间；affine 须科学全过且有可分辨收益才作多卡 NPT 默认，否则 rebuild；内部对照先行，未达检查点先调试迭代，再做外部对标。
+- [三项对标怎样采样并据此选择局部 NPT 缓存策略](issues/04-dn5-timing-and-adoption.md): 百万原子 NPT 先筛 10,000 或 20,000 步候选窗口，维护者确认实际窗口后冻结。进程墙钟为主指标，每格 3 个随机区组（变异系数超过 2% 增至 5），用对数配对 t 区间；affine 须科学全过且有可分辨收益才作多卡 NPT 默认，否则 rebuild；内部对照先行，未达检查点先调试迭代，再做外部对标。
 
-- [为完整长程发布矩阵确认可用的八卡环境](issues/05-eight-gpu-release-site.md): 2026-12 下旬预计到位 1–2 台 8 × RTX 5090 单机；完整 release 矩阵全部在同一台 8 卡机运行，构建须加入 sm_120，实测拓扑与后端探针由实施工单 21 在启动前记录；V1.0 性能只在 L20 取得
+- [八卡发布资源](issues/05-eight-gpu-release-site.md#answer) 保留原站点与 release 矩阵规划，2026-12-03 维护者将后续验收范围与安排留待另议。
 
 - [同卡数引擎的身份与 NPT 可比工况怎样核验](issues/06-three-engine-provenance.md): 按日志标记、UUID/telemetry 和势哈希核验三引擎身份，失败作废重跑；SCR 只配对普通 GPUMD 与 WPE，LAMMPS 无 SCR 列不适用；LAMMPS Berendsen 经同快照物理对照通过才配对；另补四引擎同卡数 NVE 单列
 
@@ -36,4 +36,4 @@ Label: wayfinder:map
 ## Out of scope
 
 - 本轮范围采用正式计划的六种系综及势范围。Langevin/BAOAB、Tersoff 1989、各向异性或三斜 NPT、三维分解和非 NEP 的局部多卡属于后续开发。
-- 跨物理节点的正确性、重启、I/O 和性能另立实测，需要至少两台物理节点。首版试用按单节点三种材料验收。长程发布矩阵的八卡要求仍保留。
+- 跨物理节点的正确性、重启、I/O 和性能另立实测，需要至少两台物理节点。首版试用按单节点三种材料验收。八卡后续验收待维护者确认。

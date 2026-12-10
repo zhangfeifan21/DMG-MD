@@ -65,3 +65,33 @@ Berendsen 的体积涨落不能证明平衡态 NPT 分布。执行方法见[测�
     done
 )
 ```
+
+<a id="water-density-20261202"></a>
+
+## 2026-12-02 水势来源与常压密度偏差
+
+工单 09 沿用普通 GPUMD 5.9.1（`11ba6fb`）回归测试中的 NEP4 O/H 水势，检验 DMG-MD 对同一势的 SCR 统计。上游文件为 `tests_pytest/fixtures/models/nep_water.txt`。上游、仓库副本和实际作业权重的 SHA-256 均为 `8638300c8c6ba7eca589fa2fdc111d2e6a1f6ad9c88cc522ea9db220538a66e3`。[上游水势](https://github.com/brucefan1983/GPUMD/blob/11ba6fbdb4d71b2cdb351b39972fa057521585b3/tests_pytest/fixtures/models/nep_water.txt) · [仓库副本](../../../tests/baseline/inputs/potentials/nep_water.txt)
+
+单张 L20 上，7,680 原子水盒以 `ensemble npt_scr 300 300 40 0.0001 2.2 1000` 运行 12,000 步，步长 0.5 fs。每 12 步从盒体积和总质量计算密度，再对 6 ps 内的 1,000 个样本取平均。DMG-MD 候选基线为 `ac6c916`。下表偏差以 300 K、1 bar 的液态水参考密度 0.99656 g/cm³ 为分母。[IAPWS 常压液态水物性](https://iapws.org/technical-guidance/release/LiquidWater)
+
+| 引擎和起点 | 平均密度（g/cm³） | 相对参考偏差 |
+| --- | ---: | ---: |
+| 普通 GPUMD，起点 1 | 0.94417 | −5.26% |
+| DMG-MD，起点 1 | 0.94629 | −5.04% |
+| 普通 GPUMD，起点 2 | 0.95519 | −4.15% |
+
+这些短窗记录了两引擎共同出现的低密度。该权重在此温压下预测平衡密度的准确性待验证。软件的正式 SCR 均值及体积涨落另按 300 K、0 GPa 的统计协议判定。
+
+<a id="scr-three-material-20261209"></a>
+
+## 2026-12-09 三材料代表盒与 GPUMD 的 SCR 均值等效
+
+维护者在看到原结果后批准移除体积方差发布门槛，并采信此前事先登记的三个均值及其原同时区间。以下是 L20-C-v2 在已测范围的实现正确性结论。测试使用两台各配四张 L20 的主机，各作业限于单节点。普通 GPUMD 5.9.1（源码 `11ba6fb`）单卡作同种子参考。温度 300 K，目标压力 0 GPa，各向同性正交全周期盒。每步长 8 个独立种子，共用参考只计算一次。碳、铜覆盖 5 个基准和 3 个半步长候选。碳每条 192 ps，铜每条 252 ps，水每条 996 ps。原登记每材料按 32 项分配误差，以下保留该区间宽度和各项有效采样检查。
+
+| 材料 | 已测正式轨迹 | 通过的均值分项 | 原登记结果 | 第二版及适用范围 | 实耗 GPU·小时 |
+| --- | ---: | ---: | --- | --- | ---: |
+| 金刚石碳，5,760 原子 | 80 | 24/24 | INCONCLUSIVE，逐种子方差的配置判据待定 | PASS，8 个候选 | 50.965 |
+| FCC 铜，8,192 原子 | 80 | 24/24 | INCONCLUSIVE，逐种子方差的配置判据待定 | PASS，8 个候选 | 14.126 |
+| 水，7,680 原子 | 24 | 已测 6 项中 4 项通过 | 首批两条候选均为 INCONCLUSIVE | INCONCLUSIVE，另有 6 个候选未测 | 34.847 |
+
+水基准步长为 0.5 fs。单卡、四卡 CudaAware/affine 的平均体积相对差区间分别为 [−0.34672%, +0.31689%]、[−0.33575%, +0.24868%]，均跨出 ±0.25%。缺少基准步长的双卡两后端及四卡 HostStaged；半步长缺单卡、双卡 HostStaged、四卡 CudaAware 及共享参考。逐项区间、判定及原报表的 SHA-256 可按材料和配置复核。[逐项原区间、容差及来源](evidence/npt-scr-three-material/mean-equivalence.json) · [验收决策](../../../.scratch/v1-release-readiness/issues/03-scr-science-protocol.md#scr-l20-c-v2)
