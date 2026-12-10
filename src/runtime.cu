@@ -12,6 +12,7 @@
 // src/domain_runtime.cu. run_replicated() is the mode dispatcher
 // (docs/standards/mpi-runtime.md).
 #include "owned_atom_ops.cuh"
+#include "gpumd_compat/lj.cuh"
 #include "runtime_internal.hpp"
 #include "dmgmd/box_control.hpp"
 
@@ -721,7 +722,7 @@ void run_replicated_full(
     const RunProgram& program,
     Model model,
     gpumd_compat::Box box,
-    std::unique_ptr<NEP> potential,
+    std::unique_ptr<Potential> potential,
     const std::string& potential_filename,
     const RuntimeConfig& config,
     MpiRuntime& mpi)
@@ -758,7 +759,11 @@ void run_replicated_full(
   // The full-system NEP needs descriptors and reverse directed partials
   // for all centers. Workspace allocation follows routing and occurs once.
   const int local = checked_int(atoms.counts.local_count(), "local_count");
-  potential->allocate_workspace(local);
+  if (auto* nep_pot = dynamic_cast<NEP*>(potential.get())) {
+    nep_pot->allocate_workspace(local);
+  } else if (auto* lj_pot = dynamic_cast<gpumd_compat::LJ*>(potential.get())) {
+    lj_pot->allocate_workspace(local);
+  }
   potential->N1 = 0;
   potential->N2 = local;
   auto force = std::make_unique<FullSystemForce>(std::move(potential));
@@ -1234,10 +1239,12 @@ static std::string format_rejection_message(
 void run_replicated(
     const RunProgram& program,
     Model model,
+    const PotentialMetadata& potential_metadata,
     const std::string& potential_filename,
     const std::string& executable,
     MpiRuntime& mpi)
 {
+  using gpumd_compat::LJ;
   using gpumd_compat::NEP;
   // Mode dispatcher (docs/standards/mpi-runtime.md): the
   // potential is parsed exactly once here; eligibility is decided from the
@@ -1284,6 +1291,29 @@ void run_replicated(
           "replicated-full spatial slab ownership requires periodicity in all three "
           "directions; a non-periodic direction is unsupported");
     }
+  }
+
+  // Single-GPU classical pair/many-body potentials without local-domain
+  // kernels reject multi-GPU production runs before the first step.
+  if (potential_metadata.version == "lj") {
+    if (mpi.world_size() > 1) {
+      if (mpi.is_root()) {
+        std::cerr << format_rejection_message(
+            "single-gpu-only-potential",
+            "potential type 'lj' is supported only on a single GPU (no local-domain multi-GPU kernel)",
+            mpi.world_size(), executable) << std::flush;
+      }
+      mpi.barrier();
+      mpi.abort(EXIT_FAILURE);
+    }
+    auto lj_potential = std::make_unique<LJ>(absolute_potential.c_str());
+    if (mpi.is_root()) {
+      std::cout << "DMGMD_DOMAIN mode=replicated-full reason=single-gpu-potential ranks=1\n"
+                << std::flush;
+    }
+    detail::run_replicated_full(
+        program, std::move(model), box, std::move(lj_potential), potential_filename, config, mpi);
+    return;
   }
 
   // Parse the potential exactly once on every rank. Workspaces are sized

@@ -11,6 +11,7 @@ namespace dmgmd {
 void run_replicated(
     const RunProgram& program,
     Model model,
+    const PotentialMetadata& potential_metadata,
     const std::string& potential_filename,
     const std::string& executable,
     MpiRuntime& mpi);

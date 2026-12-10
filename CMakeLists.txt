@@ -133,6 +133,7 @@ set_source_files_properties(src/gpumd_compat/error.cu PROPERTIES LANGUAGE CXX)
 add_library(gpumd_compat STATIC
   src/gpumd_compat/box.cu
   src/gpumd_compat/error.cu
+  src/gpumd_compat/lj.cu
   src/gpumd_compat/neighbor.cu
   src/gpumd_compat/nep.cu
   src/gpumd_compat/potential.cu

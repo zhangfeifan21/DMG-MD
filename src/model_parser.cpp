@@ -313,6 +313,38 @@ PotentialMetadata load_potential_metadata(const std::string& filename, std::opti
   } else if (max_neighbor) {
     fail(filename, 1, line, "max_neighbor is only supported for eam/alloy, not '" + version + "'");
   }
+  if (version == "lj") {
+    if (type_count > 10) {
+      fail(filename, 1, line, "lj supports at most 10 atom types");
+    }
+    std::size_t line_no = 1;
+    for (int n = 0; n < type_count; ++n) {
+      for (int m = 0; m < type_count; ++m) {
+        std::vector<std::string> row;
+        while (row.empty()) {
+          if (!std::getline(input, line)) {
+            fail(filename, line_no + 1, {},
+                 "missing lj pair parameters for (" + metadata.symbols[n] + ", " +
+                 metadata.symbols[m] + "); expected " +
+                 std::to_string(type_count * type_count) + " lines");
+          }
+          ++line_no;
+          row = whitespace_tokens(line);
+        }
+        if (row.size() != 3) {
+          fail(filename, line_no, line,
+               "lj pair parameters require 3 values (epsilon sigma cutoff)");
+        }
+        const double epsilon = parse_real(row[0], filename, line_no, line, "lj epsilon");
+        const double sigma = parse_real(row[1], filename, line_no, line, "lj sigma");
+        const double cutoff = parse_real(row[2], filename, line_no, line, "lj cutoff");
+        if (epsilon < 0.0 || sigma < 0.0 || cutoff <= 0.0) {
+          fail(filename, line_no, line,
+               "lj pair parameters require epsilon >= 0, sigma >= 0, cutoff > 0");
+        }
+      }
+    }
+  }
   return metadata;
 }
 

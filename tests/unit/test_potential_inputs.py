@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 MODEL = ('2\nLattice="16 0 0 0 16 0 0 0 16" Properties=species:S:1:pos:R:3\n'
          'Cu 0 0 0\nNi 2 0 0\n')
 EAM = "eam/alloy 2 Cu Ni\ncomment\ncomment\n2 Cu Ni\n"
-LJ = "lj 2 Ni Cu\n"
+LJ = "lj 2 Ni Cu\n0.01 2.5 6.0\n0.015 2.6 6.0\n0.015 2.6 6.0\n0.02 2.7 6.0\n"
 NEP = "nep4 2 Cu Ni\n"
 
 
@@ -39,7 +39,10 @@ def main():
         check(candidate, f"eam-{resolved}", EAM, decl+option,
               f"recognized eam/alloy potential (max_neighbor={resolved}); force evaluation is not implemented",
               "force.txt:1")
-    check(candidate, "lj", LJ, decl, "recognized lj potential; force evaluation is not implemented", "force.txt:1")
+    check(candidate, "lj-missing-row", "lj 2 Ni Cu\n0.01 2.5 6.0\n", decl, "missing lj pair parameters", "force.txt:3")
+    check(candidate, "lj-bad-columns", "lj 1 Cu\n0.01 2.5\n", decl, "require 3 values", "force.txt:2")
+    check(candidate, "lj-bad-cutoff", "lj 1 Cu\n0.01 2.5 0.0\n", decl, "cutoff > 0", "force.txt:2")
+    check(candidate, "lj-bad-number", "lj 1 Cu\n0.01 nan 5.0\n", decl, "lj sigma", "force.txt:2")
     for name, header in (("lj",LJ), ("nep",NEP)):
         check(candidate, name+"-limit", header, decl+" 400", "only supported for eam/alloy", "force.txt:1")
     for limit in ("0","1025","-1"):
@@ -54,7 +57,7 @@ def main():
     check(candidate,"repeat-element","nep4 2 Cu Cu\n",decl,"duplicate potential element 'Cu'","force.txt:1")
     check(candidate,"setfl-order",EAM.replace("2 Cu Ni\n","2 Ni Cu\n",1),decl,"must match","force.txt:4")
     check(candidate,"setfl-missing","eam/alloy 2 Cu Ni\ncomment\ncomment\n",decl,"missing eam/alloy","force.txt:4")
-    check(candidate,"unmapped-atom","lj 1 Cu\n",decl,"species 'Ni'","model.xyz:4")
+    check(candidate,"unmapped-atom","lj 1 Cu\n0.01 2.5 6.0\n",decl,"species 'Ni'","model.xyz:4")
     check(candidate,"repeat-field",LJ,decl,"duplicate Properties field 'species'","model.xyz:2",
           MODEL.replace("species:S:1", "species:S:1:species:S:1"))
     check(candidate,"missing-field",LJ,decl,"Properties should contain species and pos","model.xyz:2",
