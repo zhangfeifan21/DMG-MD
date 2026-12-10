@@ -115,7 +115,7 @@ def load_fixtures() -> tuple[dict, dict, dict, dict]:
             "potential_lock": carbon_case["potential_sha256"],
             "potential_source": carbon_case["potential"],
             "route_case": "fallback",
-            "expected_route_by_ranks": {"1": "m1-fallback", "2": "m1-fallback", "4": "m1-fallback"},
+            "expected_route_by_ranks": {"1": "replicated-full-fallback", "2": "replicated-full-fallback", "4": "replicated-full-fallback"},
         },
         "nep4-carbon-domain": {
             "model": domain_model,
@@ -130,7 +130,7 @@ def load_fixtures() -> tuple[dict, dict, dict, dict]:
             "potential_lock": carbon_case["potential_sha256"],
             "potential_source": carbon_case["potential"],
             "route_case": "domain",
-            "expected_route_by_ranks": {"1": "m1-fallback", "2": "m2a", "4": "m2a"},
+            "expected_route_by_ranks": {"1": "replicated-full-fallback", "2": "local-domain", "4": "local-domain"},
         },
         "nep-zbl-batio3": {
             "model": zbl_model,
@@ -189,7 +189,7 @@ def run_candidate(runner: thermostats.Runner, ensemble: str, fixture_name: str,
     route_case = fixture["route_case"]
     if route_case is None:
         expected_mode = fixture["expected_route_by_ranks"][str(ranks)]
-        route_case = "domain" if ranks > 1 and expected_mode == "m2a" else "fallback"
+        route_case = "domain" if ranks > 1 and expected_mode == "local-domain" else "fallback"
     profile, run_texts = profile_and_run(fixture["dt_fs"], fixture["damping_steps"])
     label = f"{fixture_name}-{ensemble}-p{ranks}-{backend}-{suffix}"
     stage = runner.execute(
@@ -198,7 +198,7 @@ def run_candidate(runner: thermostats.Runner, ensemble: str, fixture_name: str,
         model=fixture["model"],
         run=run_texts[ensemble],
         potential=fixture["potential"],
-        extra_env={"DMGMD_FORCE_M1_REPLICATED": "1" if ranks > 1 and route_case == "fallback" else None},
+        extra_env={"DMGMD_FORCE_REPLICATED_FULL": "1" if ranks > 1 and route_case == "fallback" else None},
     )
     record = attach_run_evidence(runner, stage, fixture_name, fixture, ensemble)
     expected_mode = fixture["expected_route_by_ranks"][str(ranks)]

@@ -26,7 +26,7 @@
       4
     ],
     "required_tokens": [
-      "mode=m2a",
+      "mode=local-domain",
       "DOMAIN_NPT"
     ],
     "p1": "existing replicated path",

@@ -196,7 +196,7 @@ def run(args: argparse.Namespace) -> None:
                       for row in section["rows"]]
             if any(not math.isfinite(value) for row in thermo for value in row):
                 raise RuntimeError(f"{label}: non-finite thermo")
-            if not any("mode=m1" in line and "reason=npt-m1-only" in line
+            if not any("mode=replicated-full" in line and "reason=npt-replicated-only" in line
                        for line in rec["route_lines"]):
                 raise RuntimeError(f"{label}: missing M1 NPT route diagnostic")
             rec["restart_classification"] = "NEW_JOB_CROSS_RANK; continuity not promised"

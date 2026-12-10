@@ -36,7 +36,7 @@ DN5 的性能和默认采用仍待验收，跨节点仍待实测。
 
 两跳位置边界按内核实际使用路径证明：`d_dep = max R_force + skin`，`d_coord = max(R_force+R_dep) + 2*skin`。无法证明上界时拒绝局部路径。HostStaged 和 CudaAware 使用独立方向 tag，CudaAware 先通过设备缓冲点对点自检。力中心为 `[0, owned)`，依赖中心为 `[0, owned+dep)`，候选为 `[0, local_count)`。NEP 邻居行按全局 ID 排序。
 
-普通分派或实验局部资格检查后，rank 0 输出 `DMGMD_DOMAIN mode=m2a|m1-fallback ...`。默认 NPT 则输出 `DMGMD_DOMAIN mode=m1 reason=npt-m1-only ...`。小盒可能因 `slab_width < d_coord` 回退；P>1 的三斜或非周期输入仍报 `unsupported`。P1 和全量复制保留单次周期折回语义，局部域分解在边界交换或求力前拒绝不支持的单步多盒位移，不能用最小镜像距离抹去真实位移。
+普通分派或实验局部资格检查后，rank 0 输出 `DMGMD_DOMAIN mode=local-domain|replicated-full-fallback ...`。默认 NPT 则输出 `DMGMD_DOMAIN mode=replicated-full reason=npt-replicated-only ...`。小盒可能因 `slab_width < d_coord` 回退；P>1 的三斜或非周期输入仍报 `unsupported`。P1 和全量复制保留单次周期折回语义，局部域分解在边界交换或求力前拒绝不支持的单步多盒位移，不能用最小镜像距离抹去真实位移。
 
 所有用户可见输出由 rank 0 写入。不能使 GPUMD 兼容行为或 DMG-MD 单 rank 基线回归。无法从源码和测试证明的行为标记为 `UNKNOWN`。
 

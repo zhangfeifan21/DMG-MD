@@ -302,7 +302,7 @@ def load_bundle(records_path: Path, manifest_path: Path,
         if engine == "candidate":
             route_lines = run.get("route_lines", [])
             route_text = "\n".join(route_lines) if isinstance(route_lines, list) else str(route_lines)
-            if "mode=m1" not in route_text or "reason=npt-m1-only" not in route_text:
+            if "mode=replicated-full" not in route_text or "reason=npt-replicated-only" not in route_text:
                 raise ValueError(f"{key!r}: missing explicit NPT M1 route evidence")
         if engine == "reference":
             if "system_clock" not in str(run.get("rng_initialization_evidence", "")):

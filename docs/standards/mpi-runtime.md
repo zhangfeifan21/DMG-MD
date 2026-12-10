@@ -10,24 +10,24 @@ DMG-MD 每个 MPI 进程（rank）使用一张 GPU。全量复制模式下，每
 
 | 名称 | 代码与日志 |
 | --- | --- |
-| 全量复制模式 | `replicated-full`。普通分派记录 `m1-fallback`，默认 NPT 路由记录 `m1`。 |
-| 局部域分解模式 | `local-domain`。分派日志记录 `m2a`。 |
+| 全量复制模式 | `replicated-full`。普通分派记录 `replicated-full-fallback`，默认 NPT 路由记录 `replicated-full`。 |
+| 局部域分解模式 | `local-domain`。分派日志记录 `local-domain`。 |
 | 分阶段中间场交换方案 | `staged-field exchange`，尚未实现。 |
 | 单 rank 基线 | `single-rank baseline`，单 rank 的运行对照。 |
 
 程序在启动时为整份作业选择模式。`run_replicated` 每 rank 只加载一次 NEP 参数，选好模式后再分配工作区（deferred workspace）。
 
-单 rank 始终使用全量复制模式。多 rank 拒绝三斜盒和带非周期方向的盒。正交全周期盒的各方向厚度须大于 `2.5*(rc_radial_max+1)`，并满足 `slab_width≥d_coord` 和半径证明，才具备局部域分解资格。多卡作业需要局部域分解但初始局部资格不足时，各 rank 在写科学输出前集体退出。内部对照可在所有 rank 一致设置 `DMGMD_FORCE_M1_REPLICATED=1`，允许失格作业使用全量复制。
+单 rank 始终使用全量复制模式。多 rank 拒绝三斜盒和带非周期方向的盒。正交全周期盒的各方向厚度须大于 `2.5*(rc_radial_max+1)`，并满足 `slab_width≥d_coord` 和半径证明，才具备局部域分解资格。多卡作业需要局部域分解但初始局部资格不足时，各 rank 在写科学输出前集体退出。内部对照可在所有 rank 一致设置 `DMGMD_FORCE_REPLICATED_FULL=1`，允许失格作业使用全量复制。
 
 任一 NPT 声明默认使整份作业使用全量复制。显式 `DMGMD_DOMAIN_NPT=rebuild|affine`
 可以按[实验合同](domain-npt.md)进入局部域分解。普通分派或实验 NPT 的初始资格判定输出
 下列日志。若实际进入局部 NPT，还会输出 `DMGMD_DOMAIN_NPT mode=rebuild|affine`。
 
 ```text
-DMGMD_DOMAIN mode=m2a|m1-fallback axis=x|y|z|none d_dep=... d_coord=... reason=...
+DMGMD_DOMAIN mode=local-domain|replicated-full-fallback axis=x|y|z|none d_dep=... d_coord=... reason=...
 ```
 
-失格诊断之前也会输出 `mode=m1-fallback`。这行只记录资格判定，需结合退出码确认作业是否运行。显式局部 NPT 的单卡恢复和积分中停止已在双卡、四卡验证，普通多卡 NPT 的生产默认策略由工单 13 复验。[生产路由决策](architecture-decisions.md#production-domain-routing) · [实测记录](../status/validation/domain-npt-validation.md#local-box-restart-20261127)
+失格诊断之前也会输出 `mode=replicated-full-fallback`。这行只记录资格判定，需结合退出码确认作业是否运行。显式局部 NPT 的单卡恢复和积分中停止已在双卡、四卡验证，普通多卡 NPT 的生产默认策略由工单 13 复验。[生产路由决策](architecture-decisions.md#production-domain-routing) · [实测记录](../status/validation/domain-npt-validation.md#local-box-restart-20261127)
 
 局部域分解可以在交换边界坐标时，先提交只依赖本地原子的求力工作。分区（O2）识别这部分工作，通信接口（O3）提供发起和完成两个调用，重叠调度（O4）在两者之间提交计算。分区和重叠默认关闭。[数据布局](data-layout.md) · [NEP 内核依赖](../reference/kernel-inventory.md) · [分区与重叠](domain-partition.md)
 
@@ -68,7 +68,7 @@ box 列与快照的 wrapped position 使用缩盒后状态。
 
 ### NPT 路由与控制状态（B2–B4/G-B）
 
-默认 `DMGMD_DOMAIN_NPT=off` 时，`npt_ber` 和已通过 G-B 的 `npt_scr` 使用全量复制模式的盒变更接口。多 rank 即使满足局部域分解的几何条件，也会走全量复制，并输出 `DMGMD_DOMAIN mode=m1 reason=npt-m1-only`。如果把 NPT 交给关闭实验开关的局部入口，入口会在积分或更新边界前拒绝。显式开启局部实验模式后，只对负责原子缩放坐标，先预检再提交。[局部 NPT](domain-npt.md)
+默认 `DMGMD_DOMAIN_NPT=off` 时，`npt_ber` 和已通过 G-B 的 `npt_scr` 使用全量复制模式的盒变更接口。多 rank 即使满足局部域分解的几何条件，也会走全量复制，并输出 `DMGMD_DOMAIN mode=replicated-full reason=npt-replicated-only`。如果把 NPT 交给关闭实验开关的局部入口，入口会在积分或更新边界前拒绝。显式开启局部实验模式后，只对负责原子缩放坐标，先预检再提交。[局部 NPT](domain-npt.md)
 
 全量复制模式的 SCR 统计验收取单节点 216 原子 NEP-C，在 300 K、0 GPa 下运行。基准步长包括 P1/HostStaged 以及 P2、P4 的两个后端，半步长只包括 P1/HostStaged。最初 18 次分析的总体判定为 `INCONCLUSIVE`，后续独立确认通过上述范围。[G-B 独立确认](../status/validation/npt-validation.md#npt-scr-confirmation-20261104)
 

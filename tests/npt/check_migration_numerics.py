@@ -343,7 +343,7 @@ def _verify_record(record: dict[str, Any], root: Path, expected_profile: str,
     if record.get("executable_sha256") != EXPECTED_CANDIDATE_SHA:
         raise ValueError("candidate executable hash differs from preserved formal candidate")
     route_text = "\n".join(record.get("route_lines", []))
-    if "mode=m1" not in route_text or "reason=npt-m1-only" not in route_text:
+    if "mode=replicated-full" not in route_text or "reason=npt-replicated-only" not in route_text:
         raise ValueError("record lacks explicit M1 NPT route evidence")
     return controls, resolved | {"thermo.out": thermo}
 

@@ -83,9 +83,9 @@ CUDA_VISIBLE_DEVICES=0,1,2,3 DMGMD_DOMAIN_NPT=affine DMGMD_COMM_BACKEND=HostStag
 grep -E '^DMGMD_DOMAIN(_NPT)? ' run.log
 ```
 
-实际局部 NPT 需要日志同时包含 `DMGMD_DOMAIN mode=m2a` 和 `DMGMD_DOMAIN_NPT mode=affine`。若看到 `m1-fallback`，此次作业选择了全量复制。改用单卡，或减少进程后重新检查分区。
+实际局部 NPT 需要日志同时包含 `DMGMD_DOMAIN mode=local-domain` 和 `DMGMD_DOMAIN_NPT mode=affine`。若看到 `replicated-full-fallback`，此次作业选择了全量复制。改用单卡，或减少进程后重新检查分区。
 
-不显式开启局部 NPT 时，默认路径打印 `mode=m1 reason=npt-m1-only`。待实现的生产入口将让不合格的多卡请求在积分和科学输出前一致退出，给出单卡重跑命令；只有更少卡数已通过检查时才推荐该卡数。[实现导读](../reference/multi-gpu-implementation.md) · [试用状态](../status/performance/npt-benchmarks.md)
+不显式开启局部 NPT 时，默认路径打印 `mode=replicated-full reason=npt-replicated-only`。待实现的生产入口将让不合格的多卡请求在积分和科学输出前一致退出，给出单卡重跑命令；只有更少卡数已通过检查时才推荐该卡数。[实现导读](../reference/multi-gpu-implementation.md) · [试用状态](../status/performance/npt-benchmarks.md)
 
 ## 构建或运行失败时
 

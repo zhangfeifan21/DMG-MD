@@ -239,7 +239,7 @@ def restart_semantics_check(stage: Path) -> dict:
 
 
 def assert_route(record: dict) -> None:
-    if not any(re.search(r"DMGMD_DOMAIN mode=m1 reason=npt-m1-only", line)
+    if not any(re.search(r"DMGMD_DOMAIN mode=replicated-full reason=npt-replicated-only", line)
                for line in record.get("route_lines", [])):
         raise RuntimeError(f"{record['label']}: missing explicit M1-only NPT route record")
 

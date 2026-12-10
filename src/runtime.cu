@@ -11,6 +11,7 @@
 // src/runtime_internal.hpp, and the local-domain runtime lives in
 // src/domain_runtime.cu. run_replicated() is the mode dispatcher
 // (docs/standards/mpi-runtime.md).
+#include "owned_atom_ops.cuh"
 #include "runtime_internal.hpp"
 #include "dmgmd/box_control.hpp"
 
@@ -389,126 +390,6 @@ HostSnapshot gather_owned_snapshot(
 // [begin,end) range: spatial slab ownership is an arbitrary subset of the
 // replicated slots. The per-atom arithmetic is unchanged, so a P=1 run whose
 // index list is [0,N) reproduces the single-rank baseline results bit-for-bit.
-__global__ void velocity_verlet(
-    bool first_half,
-    const int* owned_indices,
-    int owned_count,
-    int stride,
-    double time_step,
-    const double* mass,
-    double* position,
-    double* velocity,
-    const double* force)
-{
-  const int item = blockIdx.x * blockDim.x + threadIdx.x;
-  if (item >= owned_count) {
-    return;
-  }
-  const int atom = owned_indices[item];
-  const double half = time_step * 0.5;
-  const double inverse_mass = 1.0 / mass[atom];
-  double vx = velocity[atom] + force[atom] * inverse_mass * half;
-  double vy = velocity[stride + atom] + force[stride + atom] * inverse_mass * half;
-  double vz = velocity[2 * stride + atom] + force[2 * stride + atom] * inverse_mass * half;
-  velocity[atom] = vx;
-  velocity[stride + atom] = vy;
-  velocity[2 * stride + atom] = vz;
-  if (first_half) {
-    position[atom] += vx * time_step;
-    position[stride + atom] += vy * time_step;
-    position[2 * stride + atom] += vz * time_step;
-  }
-}
-
-__global__ void update_unwrapped(
-    const int* owned_indices,
-    int owned_count,
-    int stride,
-    const double* position,
-    const double* previous,
-    double* unwrapped)
-{
-  const int item = blockIdx.x * blockDim.x + threadIdx.x;
-  if (item >= owned_count) {
-    return;
-  }
-  const int atom = owned_indices[item];
-  for (int axis = 0; axis < 3; ++axis) {
-    const int index = axis * stride + atom;
-    unwrapped[index] += position[index] - previous[index];
-  }
-}
-
-__global__ void find_owned_thermo_sums(
-    const int* owned_indices,
-    int owned_count,
-    int stride,
-    const double* mass,
-    const double* potential,
-    const double* velocity,
-    const double* virial,
-    double* thermo)
-{
-  const int tid = threadIdx.x;
-  const int quantity = blockIdx.x;
-  const int patches = owned_count == 0 ? 0 : (owned_count - 1) / kThermoThreads + 1;
-  __shared__ double values[kThermoThreads];
-  double sum = 0.0;
-  for (int patch = 0; patch < patches; ++patch) {
-    const int item = tid + patch * kThermoThreads;
-    if (item >= owned_count) {
-      continue;
-    }
-    const int atom = owned_indices[item];
-    const double vx = velocity[atom];
-    const double vy = velocity[stride + atom];
-    const double vz = velocity[2 * stride + atom];
-    if (quantity == 0) {
-      sum += mass[atom] * (vx * vx + vy * vy + vz * vz);
-    } else if (quantity == 1) {
-      sum += potential[atom];
-    } else {
-      const int component = quantity - 2;
-      double kinetic = 0.0;
-      if (component == 0) kinetic = mass[atom] * vx * vx;
-      else if (component == 1) kinetic = mass[atom] * vy * vy;
-      else if (component == 2) kinetic = mass[atom] * vz * vz;
-      else if (component == 3) kinetic = mass[atom] * vx * vy;
-      else if (component == 4) kinetic = mass[atom] * vx * vz;
-      else kinetic = mass[atom] * vy * vz;
-      sum += virial[component * stride + atom] + kinetic;
-    }
-  }
-  values[tid] = sum;
-  __syncthreads();
-  for (int offset = blockDim.x >> 1; offset > 0; offset >>= 1) {
-    if (tid < offset) {
-      values[tid] += values[tid + offset];
-    }
-    __syncthreads();
-  }
-  if (tid == 0) {
-    thermo[quantity] = values[0];
-  }
-}
-
-__global__ void scale_owned_velocity(
-    const int* owned_indices,
-    int owned_count,
-    int stride,
-    double factor,
-    double* velocity)
-{
-  const int item = blockIdx.x * blockDim.x + threadIdx.x;
-  if (item >= owned_count) {
-    return;
-  }
-  const int atom = owned_indices[item];
-  velocity[atom] *= factor;
-  velocity[stride + atom] *= factor;
-  velocity[2 * stride + atom] *= factor;
-}
-
 ThermoState compute_thermo(
     DeviceAtoms& atoms,
     const Box& box,
@@ -519,8 +400,8 @@ ThermoState compute_thermo(
 {
   const int owned_count = checked_int(ownership.current().owned_count(), "owned_count");
   const int stride = checked_int(atoms.counts.local_count(), "local_count");
-  find_owned_thermo_sums<<<8, kThermoThreads>>>(
-      ownership.plan().device_owned_indices, owned_count, stride, atoms.mass.data(),
+  find_owned_thermo_sums_impl<kThermoThreads><<<8, kThermoThreads>>>(
+      IndexedOwned{ownership.plan().device_owned_indices}, owned_count, stride, atoms.mass.data(),
       atoms.potential.data(), atoms.velocity.data(), atoms.virial.data(),
       device_thermo.data());
   check_cuda(cudaGetLastError(), "launch owned thermo reduction");
@@ -646,13 +527,13 @@ void launch_velocity_verlet(
   const int owned_count = checked_int(ownership.current().owned_count(), "owned_count");
   if (owned_count == 0) return;  // An empty spatial slab integrates nothing.
   const int stride = checked_int(atoms.counts.local_count(), "local_count");
-  velocity_verlet<<<(owned_count + kThreads - 1) / kThreads, kThreads>>>(
-      first_half, ownership.plan().device_owned_indices, owned_count, stride,
+  velocity_verlet_owned<<<(owned_count + kThreads - 1) / kThreads, kThreads>>>(
+      first_half, IndexedOwned{ownership.plan().device_owned_indices}, owned_count, stride,
       time_step, atoms.mass.data(), atoms.position.data(), atoms.velocity.data(),
       atoms.force.data());
   if (first_half && atoms.has_unwrapped()) {
-    update_unwrapped<<<(owned_count + kThreads - 1) / kThreads, kThreads>>>(
-        ownership.plan().device_owned_indices, owned_count, stride,
+    update_unwrapped_owned<<<(owned_count + kThreads - 1) / kThreads, kThreads>>>(
+        IndexedOwned{ownership.plan().device_owned_indices}, owned_count, stride,
         atoms.position.data(), atoms.previous_position.data(),
         atoms.unwrapped.data());
   }
@@ -695,8 +576,8 @@ void run_segment(
     const int owned_count = checked_int(ownership.current().owned_count(), "owned_count");
     if (owned_count != 0) {
       const int stride = checked_int(atoms.counts.local_count(), "local_count");
-      scale_owned_velocity<<<(owned_count + kThreads - 1) / kThreads, kThreads>>>(
-          ownership.plan().device_owned_indices, owned_count, stride, factor,
+      scale_owned_velocity_impl<<<(owned_count + kThreads - 1) / kThreads, kThreads>>>(
+          IndexedOwned{ownership.plan().device_owned_indices}, owned_count, stride, factor,
           atoms.velocity.data());
     }
     check_cuda(cudaGetLastError(), "ensemble velocity scaling");
@@ -749,8 +630,8 @@ void run_segment(
     if (controller.needs_pre_force_kinetic_energy()) {
       // The quantity-0 block is precisely the existing owned kinetic sum;
       // no replica slots or virial/energy blocks participate in this reduction.
-      find_owned_thermo_sums<<<1, kThermoThreads>>>(
-          ownership.plan().device_owned_indices,
+      find_owned_thermo_sums_impl<kThermoThreads><<<1, kThermoThreads>>>(
+          IndexedOwned{ownership.plan().device_owned_indices},
           checked_int(ownership.current().owned_count(), "owned_count"),
           checked_int(atoms.counts.local_count(), "local_count"), atoms.mass.data(),
           atoms.potential.data(), atoms.velocity.data(), atoms.virial.data(),
@@ -1343,7 +1224,7 @@ static std::string format_rejection_message(
   msg += "\nTo run this input, use a single GPU:\n\n";
   msg += "    mpirun -n 1 " + quoted_command + "\n\n";
   msg += "Or enable replicated-full testing mode (not recommended for production):\n\n";
-  msg += "    export DMGMD_FORCE_M1_REPLICATED=1\n";
+  msg += "    export DMGMD_FORCE_REPLICATED_FULL=1\n";
   msg += "    mpirun -n ";
   msg += std::to_string(world_size);
   msg += " " + quoted_command + "\n\n";
@@ -1438,12 +1319,12 @@ void run_replicated(
   }
   if (mpi.is_root()) {
     if (force_replicated_for_npt) {
-      std::cout << "DMGMD_DOMAIN mode=m1 reason=npt-m1-only ranks="
+      std::cout << "DMGMD_DOMAIN mode=replicated-full reason=npt-replicated-only ranks="
                 << mpi.world_size() << '\n';
     } else {
       static const char* axis_names[3] = {"x", "y", "z"};
       std::cout << "DMGMD_DOMAIN mode="
-                << (eligibility.eligible ? "m2a" : "m1-fallback")
+                << (eligibility.eligible ? "local-domain" : "replicated-full-fallback")
                 << " axis="
                 << (eligibility.axis >= 0 ? axis_names[eligibility.axis] : "none")
                 << " d_dep=" << eligibility.d_dep << " d_coord=" << eligibility.d_coord;
@@ -1467,9 +1348,9 @@ void run_replicated(
   // P=1 (single-GPU): always use replicated-full mode
   // P>1 (multi-GPU): 
   //   - If eligible for local-domain mode, use it
-  //   - If ineligible and not in explicit test mode (DMGMD_FORCE_M1_REPLICATED),
+  //   - If ineligible and not in explicit test mode (DMGMD_FORCE_REPLICATED_FULL),
   //     reject the run with diagnostic message
-  //   - If DMGMD_FORCE_M1_REPLICATED is set, allow replicated-full fallback for testing
+  //   - If DMGMD_FORCE_REPLICATED_FULL is set, allow replicated-full fallback for testing
   
   const bool force_replicated_for_testing = config.force_replicated_for_testing;
   const bool requires_replication =
@@ -1509,7 +1390,7 @@ void run_replicated(
     return;
   }
   if (partition_mode != gpumd_compat::DomainPartitionMode::off && mpi.is_root()) {
-    std::cout << "DMGMD_PARTITION mode=full reason=m1-fallback ranks=" << mpi.world_size() << '\n';
+    std::cout << "DMGMD_PARTITION mode=full reason=replicated-full-fallback ranks=" << mpi.world_size() << '\n';
   }
   detail::run_replicated_full(
       program, std::move(model), box, std::move(potential), potential_filename, config, mpi);

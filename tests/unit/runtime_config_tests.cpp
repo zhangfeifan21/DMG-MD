@@ -76,7 +76,7 @@ int main()
             {"DMGMD_DOMAIN_OVERLAP", "poll"},
             {"DMGMD_DOMAIN_SCHEDULE", "producer-geometry"},
             {"DMGMD_OVERLAP_TRACE", "1"},
-            {"DMGMD_FORCE_M1_REPLICATED", "1"},
+            {"DMGMD_FORCE_REPLICATED_FULL", "1"},
             {"DMGMD_DOMAIN_TIMING", "1"},
             {"DMGMD_DOMAIN_TRACE", "1"},
             {"DMGMD_DOMAIN_DIAGNOSTICS", "1"},

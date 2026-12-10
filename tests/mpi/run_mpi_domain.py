@@ -9,7 +9,7 @@ and 16 A (P=4). The same input at P=1 (which always stays on the replicated
 path) is the numerical oracle.
 
 Verified per run:
-- the DMGMD_DOMAIN record actually reports mode=m2a (a fallback PASS never
+- the DMGMD_DOMAIN record actually reports mode=local-domain (a fallback PASS never
   counts as local-domain coverage);
 - per-rank layouts (owned / dependency ghosts / coordinate-only ghosts /
   local_count) from the DMGMD_DOMAIN_LAYOUT records;
@@ -417,7 +417,7 @@ def execute(
 ) -> Dict[str, Any]:
     env = {k: v for k, v in os.environ.items() if not k.startswith("DMGMD_")}
     if allow_replicated:
-        env["DMGMD_FORCE_M1_REPLICATED"] = "1"
+        env["DMGMD_FORCE_REPLICATED_FULL"] = "1"
     requested_mode = partition_mode
     overlap = "off"
     if partition_mode in ("overlap-wait", "overlap-poll", "verify-wait", "verify-poll"):
@@ -644,9 +644,9 @@ def verify_domain_records(
         fields = parse_domain_mode(stdout)
     except ValueError:
         raise baseline.BaselineError(f"{label}: missing unique DMGMD_DOMAIN record")
-    if fields.get("mode") != "m2a":
+    if fields.get("mode") != "local-domain":
         raise baseline.BaselineError(
-            f"{label}: expected mode=m2a, got {fields.get('mode')!r} "
+            f"{label}: expected mode=local-domain, got {fields.get('mode')!r} "
             "(a fallback PASS is not M2a coverage)")
     if fields.get("axis") != "x":
         raise baseline.BaselineError(f"{label}: expected axis=x for the 64 A edge")
@@ -1331,9 +1331,9 @@ def main() -> int:
                     f"{case.name}: P=1 oracle failed: {execution['stderr'][-1500:]}")
             domain = [line for line in execution["stdout"].splitlines()
                       if line.startswith("DMGMD_DOMAIN ")]
-            if len(domain) != 1 or key_values(domain[0]).get("mode") != "m1-fallback":
+            if len(domain) != 1 or key_values(domain[0]).get("mode") != "replicated-full-fallback":
                 raise baseline.BaselineError(
-                    f"{case.name}: P=1 must stay on the M1 path (mode=m1-fallback)")
+                    f"{case.name}: P=1 must stay on the M1 path (mode=replicated-full-fallback)")
             references[case.name] = reference_root
 
         # Requested partitioning must really reach the original P1/replicated-full path.
@@ -1343,7 +1343,7 @@ def main() -> int:
             stage_case(aux, stage_dir, potential)
             execution = execute_stage(executable, mpiexec, stage_dir, 1, "HostStaged", devices,
                                 args.timeout, partition_mode=mode)
-            if execution["returncode"] or "DMGMD_PARTITION mode=full reason=m1-fallback" not in execution["stdout"]:
+            if execution["returncode"] or "DMGMD_PARTITION mode=full reason=replicated-full-fallback" not in execution["stdout"]:
                 raise baseline.BaselineError("P1 partition fallback not observed")
             for filename in aux.outputs:
                 if (stage_dir / filename).read_bytes() != (references[aux.name] / filename).read_bytes():
@@ -1360,9 +1360,9 @@ def main() -> int:
                     stage_case(small, directory, potential)
                     execution = execute_stage(executable, mpiexec, directory, ranks, backend, devices,
                                         args.timeout, partition_mode=mode, allow_replicated=True)
-                    if execution["returncode"] or "mode=m1-fallback" not in execution["stdout"]:
+                    if execution["returncode"] or "mode=replicated-full-fallback" not in execution["stdout"]:
                         raise baseline.BaselineError("small-box partition fallback missing")
-                    if mode != "off" and "DMGMD_PARTITION mode=full reason=m1-fallback" not in execution["stdout"]:
+                    if mode != "off" and "DMGMD_PARTITION mode=full reason=replicated-full-fallback" not in execution["stdout"]:
                         raise baseline.BaselineError("requested M1 partition fallback not observed")
                     small_dirs[mode] = directory
                 if "off" in small_dirs:

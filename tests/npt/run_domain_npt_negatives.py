@@ -74,7 +74,7 @@ def main():
             else:
                 if proc.returncode: raise RuntimeError(f'exit {proc.returncode}')
                 if route == 'fallback':
-                    if 'DMGMD_DOMAIN mode=m1-fallback' not in log or 'DMGMD_DOMAIN_NPT ' in log:
+                    if 'DMGMD_DOMAIN mode=replicated-full-fallback' not in log or 'DMGMD_DOMAIN_NPT ' in log:
                         raise AssertionError('expected initial fallback without local marker')
                 else: domain.check_route(log, 4, route)
             rec['status'] = 'PASS'

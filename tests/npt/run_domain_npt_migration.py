@@ -233,7 +233,7 @@ def main():
         fields = dict(item.split('=', 1) for item in route.split()[1:])
         if fields.get('ranks') != str(rank):
             raise ValueError(f'wrong rank count in route: {route}')
-        if mode == 'off' and fields.get('mode') != 'm1':
+        if mode == 'off' and fields.get('mode') != 'replicated-full':
             raise ValueError(f'expected replicated NPT reference: {route}')
         if mode != 'off' and fields.get('axis') != 'x':
             raise ValueError(f'expected the frozen case to partition along x: {route}')

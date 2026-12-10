@@ -179,7 +179,7 @@ class IndependentRunnerTests(unittest.TestCase):
                     type(self).next_pid += 1
                     self.pid = type(self).next_pid
                     self.cwd = Path(kwargs["cwd"])
-                    kwargs["stdout"].write("DMGMD_DOMAIN mode=m1 reason=npt-m1-only\n")
+                    kwargs["stdout"].write("DMGMD_DOMAIN mode=replicated-full reason=npt-replicated-only\n")
                     kwargs["stderr"].write("")
                     kwargs["stdout"].flush(); kwargs["stderr"].flush()
                 def poll(self): return 0
@@ -245,7 +245,7 @@ class IndependentRunnerTests(unittest.TestCase):
                           "input_paths": {name: str((source / name).resolve()) for name in runner.INPUT_NAMES},
                           "input_sha256": {name: runner.sha(source / name) for name in runner.INPUT_NAMES},
                           "thermo_path": str(thermo.resolve()), "thermo_sha256": runner.sha(thermo),
-                          "route_lines": ["mode=m1 reason=npt-m1-only"] if j["engine"] == "candidate" else [],
+                          "route_lines": ["mode=replicated-full reason=npt-replicated-only"] if j["engine"] == "candidate" else [],
                           "rng_initialization_evidence": "release initialize_rng system_clock epoch count"}
                 if j["cohort"] == "bridge_base":
                     proof_id = manifest["confirmation_registration"]["analysis_software_identity"]["bridge_rng_source_audit"]

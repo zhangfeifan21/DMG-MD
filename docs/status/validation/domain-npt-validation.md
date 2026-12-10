@@ -10,7 +10,7 @@
 | 基准 | P1/HostStaged/off；P2/P4 的 HostStaged、CudaAware 各含 off、rebuild、affine |
 | 半步长 | P1/HostStaged/off、P2/HostStaged/affine、P4/CudaAware/affine |
 
-`off` 为全量复制对照，局部样本须确认 `m2a` 路径。216 原子碳 G-B、含 ZBL 的短程检查和其他材料分别有自己的证据范围。[局部 NPT 标准](../../standards/domain-npt.md) · [G-B](npt-validation.md#npt-scr-confirmation-20261104)
+`off` 为全量复制对照，局部样本须确认 `local-domain` 路径。216 原子碳 G-B、含 ZBL 的短程检查和其他材料分别有自己的证据范围。[局部 NPT 标准](../../standards/domain-npt.md) · [G-B](npt-validation.md#npt-scr-confirmation-20261104)
 
 ### 候选与审核身份
 

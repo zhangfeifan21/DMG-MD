@@ -202,7 +202,7 @@ def validate_route(log: str, ranks: int, backend: str, mode: str,
     if len(route) != 1:
         raise ValueError("expected one domain route")
     fields = dict(re.findall(r"(\w+)=([^\s]+)", route[0]))
-    expected_mode = "m2a" if ranks > 1 else ("m1" if npt else "m1-fallback")
+    expected_mode = "local-domain" if ranks > 1 else ("replicated-full" if npt else "replicated-full-fallback")
     if (fields["mode"] != expected_mode or int(fields["ranks"]) != ranks or
         npt_route != ([f"DMGMD_DOMAIN_NPT mode={mode}"] if npt and ranks > 1 else [])):
         raise ValueError(f"unexpected route: {route + npt_route}")
@@ -219,7 +219,7 @@ def launch(args, stage: Path, model: Path, ensemble: str, ranks: int,
     if steps != STEPS:
         run = replace_command(run, f"run {STEPS}", f"run {steps}")
     # The explicit off value excludes the regression-only production fallback.
-    extra_env = {"DMGMD_FORCE_M1_REPLICATED": "0", "DMGMD_COMM_LOG_INTERVAL": "1"}
+    extra_env = {"DMGMD_FORCE_REPLICATED_FULL": "0", "DMGMD_COMM_LOG_INTERVAL": "1"}
     records = []
     result = {"case": ensemble}
     started = time.monotonic()

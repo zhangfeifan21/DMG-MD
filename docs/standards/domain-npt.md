@@ -8,9 +8,9 @@
 | `rebuild` | 实际变盒后，在下次求力前强制重建，是对照基线 |
 | `affine` | 只有在形变及原子位移足够小、证明条件成立时才复用缓存，否则重建 |
 
-所有 rank 的变量设置状态和原始值必须一致。单 rank（P1）始终使用全量复制模式。显式启用局部 NPT 的多 rank 作业须通过初始几何检查，`affine` 还须通过 cell 索引上界检查。局部资格不足时，程序在写科学输出前集体非零退出，诊断给出单卡重跑命令。仅在这种失格情形下，各 rank 一致设置内部测试开关 `DMGMD_FORCE_M1_REPLICATED=1` 可运行全量复制对照。进入局部积分后，任一候选盒失格都会使所有 rank 在提交前终止。
+所有 rank 的变量设置状态和原始值必须一致。单 rank（P1）始终使用全量复制模式。显式启用局部 NPT 的多 rank 作业须通过初始几何检查，`affine` 还须通过 cell 索引上界检查。局部资格不足时，程序在写科学输出前集体非零退出，诊断给出单卡重跑命令。仅在这种失格情形下，各 rank 一致设置内部测试开关 `DMGMD_FORCE_REPLICATED_FULL=1` 可运行全量复制对照。进入局部积分后，任一候选盒失格都会使所有 rank 在提交前终止。
 
-日志同时出现 `DMGMD_DOMAIN mode=m2a` 和 `DMGMD_DOMAIN_NPT mode=rebuild|affine` 才能确认进入实验局部路径。[机器矩阵](../../tests/npt/domain-manifest.json)定义验收条件。DN0–DN4 已按原冻结范围验收。双卡、四卡显式局部作业另通过变盒、输出与跨卡重启检查。DN5 性能、生产默认策略和跨节点仍待验收。[DN4 验收](../status/validation/domain-npt-validation.md#dn4-final-20261116) · [变盒与重启验收](../status/validation/domain-npt-validation.md#local-box-restart-20261127) · [生产路由](architecture-decisions.md#production-domain-routing)
+日志同时出现 `DMGMD_DOMAIN mode=local-domain` 和 `DMGMD_DOMAIN_NPT mode=rebuild|affine` 才能确认进入实验局部路径。[机器矩阵](../../tests/npt/domain-manifest.json)定义验收条件。DN0–DN4 已按原冻结范围验收。双卡、四卡显式局部作业另通过变盒、输出与跨卡重启检查。DN5 性能、生产默认策略和跨节点仍待验收。[DN4 验收](../status/validation/domain-npt-validation.md#dn4-final-20261116) · [变盒与重启验收](../status/validation/domain-npt-validation.md#local-box-restart-20261127) · [生产路由](architecture-decisions.md#production-domain-routing)
 
 ## 启动作业
 

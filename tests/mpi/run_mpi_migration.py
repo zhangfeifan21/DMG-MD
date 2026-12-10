@@ -350,7 +350,7 @@ def validate_ownership_records(
     if len(domain) != 1:
         raise baseline.BaselineError(f"{label}: missing unique DMGMD_DOMAIN record")
     domain_fields = key_values(domain[0])
-    if domain_fields.get("mode") != "m1-fallback":
+    if domain_fields.get("mode") != "replicated-full-fallback":
         raise baseline.BaselineError(
             f"{label}: 24 A fixture must stay on the M1 fallback, got "
             f"mode={domain_fields.get('mode')!r}"

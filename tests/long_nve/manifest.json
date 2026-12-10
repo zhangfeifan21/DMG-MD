@@ -78,10 +78,10 @@
         "atoms": 24576,
         "cells": [8, 48, 8],
         "domain_mode_by_rank": {
-          "1": "m1-fallback",
-          "2": "m2a",
-          "4": "m2a",
-          "8": "m2a"
+          "1": "replicated-full-fallback",
+          "2": "local-domain",
+          "4": "local-domain",
+          "8": "local-domain"
         },
         "model_sha256": {
           "0": "59dcd7aa32b3c451e8bcceb2b82d4a4332b8a5b4c0e96d30495d8de0f8b2f5ca",
@@ -100,10 +100,10 @@
         "atoms": 24576,
         "cells": [8, 128, 8],
         "domain_mode_by_rank": {
-          "1": "m1-fallback",
-          "2": "m2a",
-          "4": "m2a",
-          "8": "m2a"
+          "1": "replicated-full-fallback",
+          "2": "local-domain",
+          "4": "local-domain",
+          "8": "local-domain"
         },
         "model_sha256": {
           "0": "e7e3441967fd834824af3b1122321106b2d8415d8233298a067e0382637829de",
@@ -122,10 +122,10 @@
         "atoms": 20000,
         "cells": [10, 40, 10],
         "domain_mode_by_rank": {
-          "1": "m1-fallback",
-          "2": "m2a",
-          "4": "m2a",
-          "8": "m2a"
+          "1": "replicated-full-fallback",
+          "2": "local-domain",
+          "4": "local-domain",
+          "8": "local-domain"
         },
         "model_sha256": {
           "0": "0fd8e54db9ccd4dd0b72ec89e2cab349965d230e7c1f97f642d28c125d246aaa",
@@ -146,10 +146,10 @@
         "atoms": 49152,
         "cells": [8, 96, 8],
         "domain_mode_by_rank": {
-          "1": "m1-fallback",
-          "2": "m2a",
-          "4": "m2a",
-          "8": "m2a"
+          "1": "replicated-full-fallback",
+          "2": "local-domain",
+          "4": "local-domain",
+          "8": "local-domain"
         },
         "model_sha256": {
           "0": "43f29842145de13db732b7eb3f4c1de2c2d7538e04e505b7ef59e306acc4e5af",
@@ -168,10 +168,10 @@
         "atoms": 49152,
         "cells": [8, 256, 8],
         "domain_mode_by_rank": {
-          "1": "m1-fallback",
-          "2": "m2a",
-          "4": "m2a",
-          "8": "m2a"
+          "1": "replicated-full-fallback",
+          "2": "local-domain",
+          "4": "local-domain",
+          "8": "local-domain"
         },
         "model_sha256": {
           "0": "36409534c5e30ea10eb56da21317528d5195c4571fa4073c9e501f5e2f6ecaa1",
@@ -190,10 +190,10 @@
         "atoms": 40000,
         "cells": [10, 80, 10],
         "domain_mode_by_rank": {
-          "1": "m1-fallback",
-          "2": "m2a",
-          "4": "m2a",
-          "8": "m2a"
+          "1": "replicated-full-fallback",
+          "2": "local-domain",
+          "4": "local-domain",
+          "8": "local-domain"
         },
         "model_sha256": {
           "0": "28a64d4f7ec67fe1f776fbfbb0c7d0b38492e0b9c338bdf5b761bc59263038f6",
@@ -254,10 +254,10 @@
       "potential": "tests/baseline/inputs/potentials/nep_C.txt",
       "potential_sha256": "add6b3f64fdd3cecebb3aae511816fe4183e4c4a22b058f108f3f0ea1c531623",
       "domain_mode_by_rank": {
-        "1": "m1-fallback",
-        "2": "m1-fallback",
-        "4": "m1-fallback",
-        "8": "m1-fallback"
+        "1": "replicated-full-fallback",
+        "2": "replicated-full-fallback",
+        "4": "replicated-full-fallback",
+        "8": "replicated-full-fallback"
       },
       "rdf_rmax_A": 6.0,
       "rdf_bins": 120,
@@ -289,10 +289,10 @@
       "potential": "tests/baseline/inputs/potentials/nep_water.txt",
       "potential_sha256": "8638300c8c6ba7eca589fa2fdc111d2e6a1f6ad9c88cc522ea9db220538a66e3",
       "domain_mode_by_rank": {
-        "1": "m1-fallback",
-        "2": "m2a",
-        "4": "m1-fallback",
-        "8": "m1-fallback"
+        "1": "replicated-full-fallback",
+        "2": "local-domain",
+        "4": "replicated-full-fallback",
+        "8": "replicated-full-fallback"
       },
       "rdf_rmax_A": 6.0,
       "rdf_bins": 120,
@@ -325,10 +325,10 @@
       "potential": "tests/baseline/inputs/potentials/nep_BaTiO3_zbl.txt",
       "potential_sha256": "d9d5801eb267772294deee6eebd2e1e40f83908f867b5bf69467d1826034aa02",
       "domain_mode_by_rank": {
-        "1": "m1-fallback",
-        "2": "m2a",
-        "4": "m1-fallback",
-        "8": "m1-fallback"
+        "1": "replicated-full-fallback",
+        "2": "local-domain",
+        "4": "replicated-full-fallback",
+        "8": "replicated-full-fallback"
       },
       "rdf_rmax_A": 6.0,
       "rdf_bins": 120,

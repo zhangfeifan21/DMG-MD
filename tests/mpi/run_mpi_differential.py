@@ -64,10 +64,10 @@ def validate_runtime_record(
     stage_dir: Path,
     ranks: int,
     backend_name: str,
-    expected_domain_mode: str = "m1-fallback",
+    expected_domain_mode: str = "replicated-full-fallback",
     require_domain_layouts: bool = True,
 ) -> None:
-    if expected_domain_mode not in ("m1-fallback", "m2a"):
+    if expected_domain_mode not in ("replicated-full-fallback", "local-domain"):
         raise baseline.BaselineError(
             f"{stage_dir}: unsupported expected domain mode {expected_domain_mode!r}"
         )
@@ -135,11 +135,11 @@ def validate_runtime_record(
         "owned_output_coverage": "complete",
         "nep_kernel_centers": (
             "replicated-full"
-            if expected_domain_mode == "m1-fallback"
+            if expected_domain_mode == "replicated-full-fallback"
             else "local-domain-force-centers"
         ),
         "nep_N1_N2_shard_complete": (
-            "false" if expected_domain_mode == "m1-fallback" else "true"
+            "false" if expected_domain_mode == "replicated-full-fallback" else "true"
         ),
     }
     for key, value in expected.items():
@@ -187,7 +187,7 @@ def validate_runtime_record(
     layouts = [
         line for line in stdout.splitlines() if line.startswith("DMGMD_DOMAIN_LAYOUT ")
     ]
-    if expected_domain_mode == "m1-fallback":
+    if expected_domain_mode == "replicated-full-fallback":
         if layouts:
             raise baseline.BaselineError(
                 f"{stage_dir}: M1 fallback unexpectedly emitted local-domain layouts"

@@ -143,12 +143,12 @@ class BenchmarkTests(unittest.TestCase):
                 bench.parse_timing(bad, 'gpumd', 4, 1000, 20, 100, 'none')
 
     def test_dmgmd_rejects_fallback_wrong_steps_and_shared_device(self):
-        log = ('DMGMD_DOMAIN mode=m2a axis=y\n'
+        log = ('DMGMD_DOMAIN mode=local-domain axis=y\n'
                'DMGMD_MPI rank=0 cuda_uuid=A\nDMGMD_MPI rank=1 cuda_uuid=B\n'
                'DMGMD_TIMING phase=run sequence=0 steps=20 atoms=1000 ranks=2 backend=CudaAware seconds_max=1\n'
                'DMGMD_TIMING phase=run sequence=1 steps=100 atoms=1000 ranks=2 backend=CudaAware seconds_max=8\n')
         self.assertEqual(bench.parse_timing(log, 'dmgmd', 2, 1000, 20, 100, 'CudaAware'), 8)
-        for bad in (log.replace('mode=m2a', 'mode=m1-fallback'),
+        for bad in (log.replace('mode=local-domain', 'mode=replicated-full-fallback'),
                     log.replace('steps=100 ', 'steps=90 '), log.replace('cuda_uuid=B', 'cuda_uuid=A'),
                     log.replace('backend=CudaAware', 'backend=HostStaged')):
             with self.assertRaises(ValueError):
@@ -262,7 +262,7 @@ class BenchmarkTests(unittest.TestCase):
 
     def test_rebuild_diagnostic_requires_real_rebuild_steps(self):
         log = ('DMGMD_DOMAIN_DIAGNOSTICS detailed=off summary=run-segment timing=on trace=on\n'
-               'DMGMD_DOMAIN mode=m2a axis=x\n' +
+               'DMGMD_DOMAIN mode=local-domain axis=x\n' +
                ''.join(f'DMGMD_TIMING phase=run sequence={s} steps=4 backend=HostStaged seconds_max=1\n'
                        for s in (0, 1)) +
                ''.join(f'DMGMD_DOMAIN_TIMING sequence={s} class={c}\n'

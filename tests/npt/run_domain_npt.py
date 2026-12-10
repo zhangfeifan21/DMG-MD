@@ -31,7 +31,7 @@ def check_route(log, ranks, mode):
         raise ValueError('expected exactly one DMGMD_DOMAIN route')
     fields = dict(item.split('=', 1) for item in domain[0].split()[1:] if '=' in item)
     if ranks > 1 and mode != 'off':
-        if fields.get('mode') != 'm2a' or npt != [f'DMGMD_DOMAIN_NPT mode={mode}']:
+        if fields.get('mode') != 'local-domain' or npt != [f'DMGMD_DOMAIN_NPT mode={mode}']:
             raise ValueError('local NPT route missing or mismatched')
     elif npt:
         raise ValueError('unexpected local NPT route')

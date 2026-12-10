@@ -219,7 +219,7 @@
   "b4_route_and_negative_matrix": {
     "rank_counts": [1, 2, 4],
     "backends": ["HostStaged", "CudaAware when environment gate passes"],
-    "npt_forces_m1": "Every NPT request prints mode=m1 reason=npt-m1-only; directly entering M2a NPT path fails closed.",
+    "npt_forces_m1": "Every NPT request prints mode=replicated-full reason=npt-replicated-only; directly entering M2a NPT path fails closed.",
     "m2a_eligible_fixture_atoms": 5184,
     "short_smoke": {
       "steps": 20,

@@ -183,7 +183,7 @@ def parse_timing(text, engine, ranks, atoms, warmup, steps, backend, selected=No
             if record['backend'] != backend:
                 raise ValueError('communication backend silently fell back')
         modes = [fields(s) for s in text.splitlines() if s.startswith('DMGMD_DOMAIN mode=')]
-        expected = 'm2a' if ranks > 1 else 'm1-fallback'
+        expected = 'local-domain' if ranks > 1 else 'replicated-full-fallback'
         if len(modes) != 1 or modes[0]['mode'] != expected:
             raise ValueError('unexpected domain path')
         if ranks > 1 and modes[0]['axis'] != 'y':
@@ -273,7 +273,7 @@ def actual_dmgmd_partition(text, requested):
         return {'mode': 'off', 'split_calls': 0, 'classifications': 0}
     if len(configs) != 1 or configs[0].get('mode') != requested:
         raise ValueError('runtime partition mode differs from requested configuration')
-    if 'DMGMD_PARTITION mode=full reason=m1-fallback' in text:
+    if 'DMGMD_PARTITION mode=full reason=replicated-full-fallback' in text:
         return {'mode': requested, 'fallback': 'm1', 'split_calls': 0, 'classifications': 0}
     latest = {}
     for row in summaries:

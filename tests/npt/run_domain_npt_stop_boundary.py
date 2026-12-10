@@ -76,7 +76,7 @@ def startup_case(stage, candidate, mpi_command, gpu_uuids, backend, env, timeout
     if (
         rejected["returncode"] != 1 or "MPI_ABORT was invoked" not in log
         or "Reason: slab-width-below-d-coord" not in log
-        or "DMGMD_DOMAIN mode=m2a" in log or "DMGMD_DOMAIN_LAYOUT " in log
+        or "DMGMD_DOMAIN mode=local-domain" in log or "DMGMD_DOMAIN_LAYOUT " in log
         or any(name in rejected["files_sha256"] for name in OUTPUTS)
     ):
         raise AssertionError("expected collective initial slab rejection before scientific outputs")
@@ -200,7 +200,7 @@ def main():
                 CUDA_DEVICE_ORDER="PCI_BUS_ID", DMGMD_COMM_BACKEND=backend, DMGMD_DOMAIN_NPT=mode,
                 DMGMD_DOMAIN_PARTITION="off", DMGMD_DOMAIN_OVERLAP="off",
                 DMGMD_DOMAIN_SCHEDULE="split", DMGMD_OVERLAP_TRACE="0",
-                DMGMD_FORCE_M1_REPLICATED="0", DMGMD_ENSEMBLE_SEED="12345678", OMP_NUM_THREADS="1",
+                DMGMD_FORCE_REPLICATED_FULL="0", DMGMD_ENSEMBLE_SEED="12345678", OMP_NUM_THREADS="1",
             )
             command = [str(mpirun), "-n", str(rank_count), str(candidate)]
             if args.scenario != "runtime":

@@ -27,7 +27,7 @@ def validate_trace(text, backend, expected_lengths=(4, 4)):
             if line.startswith('DMGMD_TIMING phase=run ')]
     steps = [bench.fields(line) for line in text.splitlines()
              if line.startswith('DMGMD_DOMAIN_TRACE rank=')]
-    if len(path) != 1 or path[0].get('mode') != 'm2a':
+    if len(path) != 1 or path[0].get('mode') != 'local-domain':
         raise ValueError('crossings fixture did not enter M2a')
     if (len(runs) != 2 or any(row.get('backend') != backend for row in runs) or
             [int(row['steps']) for row in runs] != list(expected_lengths)):

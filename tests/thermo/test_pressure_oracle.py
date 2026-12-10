@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = (ROOT / "src/runtime.cu").read_text(encoding="utf-8")
 COMMON = (ROOT / "src/gpumd_compat/common.cuh").read_text(encoding="utf-8")
 INTERNAL = (ROOT / "src/runtime_internal.hpp").read_text(encoding="utf-8")
+OWNED_OPS = (Path(__file__).resolve().parents[2] / "src" / "owned_atom_ops.cuh").read_text(encoding="utf-8")
 
 
 def require(condition: bool, message: str) -> None:
@@ -55,7 +56,7 @@ def test_production_column_and_virial_mappings() -> dict:
     normalization = INTERNAL.split("__global__ void normalize_global_thermo(", 1)[1].split("\n}", 1)[0]
     require("thermo[quantity] /= volume" in normalization, "production pressure is not normalized by volume")
     require("thermo[quantity] /= 3.0 * global_count * K_B" in normalization, "production temperature denominator is not 3N k_B")
-    thermo_kernel = RUNTIME.split("__global__ void find_owned_thermo_sums(", 1)[1].split("\n}\n", 1)[0]
+    thermo_kernel = OWNED_OPS.split("__global__ void find_owned_thermo_sums_impl(", 1)[1].split("\n}\n", 1)[0]
     for component, kinetic in enumerate(("vx * vx", "vy * vy", "vz * vz", "vx * vy", "vx * vz", "vy * vz")):
         require(f"component == {component}" in thermo_kernel or component == 5, f"production kinetic stress component {component} missing")
     require("virial[component * stride + atom] + kinetic" in thermo_kernel, "production pressure does not combine virial and kinetic terms")
@@ -71,7 +72,7 @@ def test_production_column_and_virial_mappings() -> dict:
         "virial_output_indices": virial_indices,
         "synthetic_virial_output": emitted,
         "normalization_source": "src/runtime_internal.hpp::normalize_global_thermo",
-        "thermo_sum_source": "src/runtime.cu::find_owned_thermo_sums",
+        "thermo_sum_source": "src/owned_atom_ops.cuh::find_owned_thermo_sums_impl",
         "thermo_row_source": "src/runtime.cu::write_thermo_row",
         "virial_row_source": "src/runtime.cu::write_xyz_frame virial_index",
     }

@@ -173,7 +173,9 @@ add_library(dmgmd_runtime STATIC
   src/box_control.cpp
   src/box_control.cu
   src/domain_runtime.cu
+  src/domain_telemetry.cpp
   src/mpi_runtime.cu
+  src/mpi_telemetry.cpp
   src/runtime.cu
   src/runtime_config.cpp
 )

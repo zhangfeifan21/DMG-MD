@@ -121,7 +121,8 @@ int main(int argc, char** argv)
     state.device.virial.copy_from_host(virial.data(), virial.size());
     gpumd_compat::GPU_Vector<double> thermo(8);
     // Direct zero-owned reduction on every rank, with nonempty poisoned arrays.
-    dmgmd::detail::find_owned_thermo_sums_range<<<8, dmgmd::detail::kThermoThreads>>>(
+    dmgmd::detail::find_owned_thermo_sums_impl<dmgmd::detail::kThermoThreads><<<8, dmgmd::detail::kThermoThreads>>>(
+      dmgmd::detail::PrefixRange{},
         0, stride, state.device.mass.data(), state.device.potential.data(),
         state.device.velocity.data(), state.device.virial.data(), thermo.data());
     dmgmd::detail::check_cuda(cudaGetLastError(), "zero-owned thermo launch");

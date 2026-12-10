@@ -228,6 +228,7 @@ class MpiRuntime {
   [[nodiscard]] bool is_root() const noexcept;
   [[nodiscard]] CommunicationBackend backend() const noexcept;
   [[nodiscard]] const char* backend_name() const noexcept;
+  [[nodiscard]] std::uint64_t communication_log_interval() const noexcept;
   [[nodiscard]] const std::string& hostname() const noexcept;
 
   // Kept separate from MPI initialization so run/model syntax errors retain

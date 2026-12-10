@@ -16,6 +16,8 @@
 //     thermostat -> output;
 //   * local-owned-prefix gathers carrying global IDs, root-side global-order
 //     reconstruction, and the shared GPUMD-compatible formatters.
+#include "domain_telemetry.hpp"
+#include "owned_atom_ops.cuh"
 #include "runtime_internal.hpp"
 #include "dmgmd/ensemble_control.hpp"
 
@@ -55,59 +57,6 @@ using gpumd_compat::TIME_UNIT_CONVERSION;
 // local stride. Same arithmetic as the replicated-full list-driven kernels; empty ranges
 // are short-circuited before launch.
 // ---------------------------------------------------------------------------
-
-__global__ void velocity_verlet_range(
-    bool first_half,
-    int owned_count,
-    int stride,
-    double time_step,
-    const double* mass,
-    double* position,
-    double* velocity,
-    const double* force,
-    double* epoch_displacement)
-{
-  const int atom = blockIdx.x * blockDim.x + threadIdx.x;
-  if (atom >= owned_count) {
-    return;
-  }
-  const double half = time_step * 0.5;
-  const double inverse_mass = 1.0 / mass[atom];
-  double vx = velocity[atom] + force[atom] * inverse_mass * half;
-  double vy = velocity[stride + atom] + force[stride + atom] * inverse_mass * half;
-  double vz = velocity[2 * stride + atom] + force[2 * stride + atom] * inverse_mass * half;
-  velocity[atom] = vx;
-  velocity[stride + atom] = vy;
-  velocity[2 * stride + atom] = vz;
-  if (first_half) {
-    const double dx = vx * time_step;
-    const double dy = vy * time_step;
-    const double dz = vz * time_step;
-    position[atom] += dx;
-    position[stride + atom] += dy;
-    position[2 * stride + atom] += dz;
-    epoch_displacement[atom] += dx;
-    epoch_displacement[stride + atom] += dy;
-    epoch_displacement[2 * stride + atom] += dz;
-  }
-}
-
-__global__ void update_unwrapped_range(
-    int owned_count,
-    int stride,
-    const double* position,
-    const double* previous,
-    double* unwrapped)
-{
-  const int atom = blockIdx.x * blockDim.x + threadIdx.x;
-  if (atom >= owned_count) {
-    return;
-  }
-  for (int axis = 0; axis < 3; ++axis) {
-    const int index = axis * stride + atom;
-    unwrapped[index] += position[index] - previous[index];
-  }
-}
 
 // The image update and position wrap share the same actual branch. Saturation
 // is a fail-closed marker consumed by the affine displacement inspection.
@@ -167,72 +116,6 @@ __global__ void inspect_affine_displacement(
     return;
   }
   atomicMax(maximum_squared_bits, __double_as_longlong(squared));
-}
-
-__global__ void find_owned_thermo_sums_range(
-    int owned_count,
-    int stride,
-    const double* mass,
-    const double* potential,
-    const double* velocity,
-    const double* virial,
-    double* thermo)
-{
-  const int tid = threadIdx.x;
-  const int quantity = blockIdx.x;
-  const int patches = owned_count == 0 ? 0 : (owned_count - 1) / kThermoThreads + 1;
-  __shared__ double values[kThermoThreads];
-  double sum = 0.0;
-  for (int patch = 0; patch < patches; ++patch) {
-    const int atom = tid + patch * kThermoThreads;
-    if (atom >= owned_count) {
-      continue;
-    }
-    const double vx = velocity[atom];
-    const double vy = velocity[stride + atom];
-    const double vz = velocity[2 * stride + atom];
-    if (quantity == 0) {
-      sum += mass[atom] * (vx * vx + vy * vy + vz * vz);
-    } else if (quantity == 1) {
-      sum += potential[atom];
-    } else {
-      const int component = quantity - 2;
-      double kinetic = 0.0;
-      if (component == 0) kinetic = mass[atom] * vx * vx;
-      else if (component == 1) kinetic = mass[atom] * vy * vy;
-      else if (component == 2) kinetic = mass[atom] * vz * vz;
-      else if (component == 3) kinetic = mass[atom] * vx * vy;
-      else if (component == 4) kinetic = mass[atom] * vx * vz;
-      else kinetic = mass[atom] * vy * vz;
-      sum += virial[component * stride + atom] + kinetic;
-    }
-  }
-  values[tid] = sum;
-  __syncthreads();
-  for (int offset = blockDim.x >> 1; offset > 0; offset >>= 1) {
-    if (tid < offset) {
-      values[tid] += values[tid + offset];
-    }
-    __syncthreads();
-  }
-  if (tid == 0) {
-    thermo[quantity] = values[0];
-  }
-}
-
-__global__ void scale_owned_velocity_range(
-    int owned_count,
-    int stride,
-    double factor,
-    double* velocity)
-{
-  const int atom = blockIdx.x * blockDim.x + threadIdx.x;
-  if (atom >= owned_count) {
-    return;
-  }
-  velocity[atom] *= factor;
-  velocity[stride + atom] *= factor;
-  velocity[2 * stride + atom] *= factor;
 }
 
 enum DomainDecisionReason : std::uint32_t {
@@ -427,315 +310,6 @@ struct DomainState {
            group_method_count * sizeof(std::int32_t);
   }
 };
-
-enum class TimedStepClass : int { ordinary = 0, rebuild = 1 };
-
-enum TimingField : int {
-  kCount, kStepWall, kDecision, kMigration, kMembershipLayout,
-  kAllocationUpload, kHaloPackDevice, kHaloTransferWait, kHaloUnpackDevice,
-  kCellNeighborDevice, kNepDevice, kIntegrationDevice, kThermoDevice,
-  kIntegrationHost, kThermoHost,
-  kScientificOutputHost, kMpiWait, kRemainingHost, kTimingFieldCount
-};
-
-struct SegmentTiming {
-  static constexpr int kHistogramBuckets = 12;
-  std::array<std::array<double, kTimingFieldCount>, 2> values{};
-  std::array<double, 2> step_min{{std::numeric_limits<double>::infinity(),
-                                  std::numeric_limits<double>::infinity()}};
-  std::array<double, 2> step_max{{0.0, 0.0}};
-  std::array<std::array<double, kHistogramBuckets>, 2> step_histogram{};
-  std::uint64_t displacement_rebuilds = 0;
-  std::uint64_t routing_rebuilds = 0;
-  double step_loop_wall = 0.0;
-  double setup_host = 0.0;
-  double setup_cell_neighbor_device = 0.0;
-  double setup_nep_device = 0.0;
-};
-
-struct StepTrace {
-  std::uint64_t begin_ns = 0;
-  std::uint64_t decision_begin_ns = 0;
-  std::uint64_t decision_end_ns = 0;
-  std::uint64_t rebuild_begin_ns = 0;
-  std::uint64_t rebuild_end_ns = 0;
-  std::uint64_t halo_begin_ns = 0;
-  std::uint64_t halo_end_ns = 0;
-  std::uint64_t nep_begin_ns = 0;
-  std::uint64_t nep_end_ns = 0;
-  std::uint64_t thermo_end_ns = 0;
-  std::uint64_t end_ns = 0;
-  double pack_device_seconds = 0.0;
-  double unpack_device_seconds = 0.0;
-  double nep_device_seconds = 0.0;
-};
-
-struct StepTimingEvents {
-  std::array<cudaEvent_t, 4> nep{};
-  std::array<cudaEvent_t, 6> integration{};
-  std::array<cudaEvent_t, 4> thermo{};
-  P2pTimingEvents halo;
-  TimedStepClass step_class = TimedStepClass::ordinary;
-  bool thermo_computed = false;
-  StepTrace trace;
-  CommunicationVolume communication;
-  std::uint64_t step = 0;
-};
-
-[[nodiscard]] std::uint64_t monotonic_ns()
-{
-  timespec stamp{};
-  if (clock_gettime(CLOCK_MONOTONIC, &stamp) != 0) {
-    throw std::runtime_error("read CLOCK_MONOTONIC for domain trace failed");
-  }
-  return static_cast<std::uint64_t>(stamp.tv_sec) * 1000000000ULL +
-         static_cast<std::uint64_t>(stamp.tv_nsec);
-}
-
-[[nodiscard]] int timing_histogram_bucket(double seconds)
-{
-  // Powers of four from 1 us through roughly four seconds; the final bucket
-  // also contains larger values. This is a bounded rank-step distribution,
-  // not a claim of an exact percentile estimator.
-  double upper = 1.0e-6;
-  for (int bucket = 0; bucket < SegmentTiming::kHistogramBuckets - 1; ++bucket) {
-    if (seconds < upper) return bucket;
-    upper *= 4.0;
-  }
-  return SegmentTiming::kHistogramBuckets - 1;
-}
-
-void add_seconds(
-    SegmentTiming& timing, TimedStepClass step_class, TimingField field, double seconds)
-{
-  timing.values[static_cast<int>(step_class)][field] += seconds;
-}
-
-[[nodiscard]] double elapsed_since(
-    const std::chrono::steady_clock::time_point& start)
-{
-  return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-}
-
-[[nodiscard]] std::chrono::steady_clock::time_point begin_detailed_timing(
-    bool enabled)
-{
-  return enabled ? std::chrono::steady_clock::now()
-                 : std::chrono::steady_clock::time_point{};
-}
-
-[[nodiscard]] double event_seconds(cudaEvent_t begin, cudaEvent_t end)
-{
-  float milliseconds = 0.0f;
-  check_cuda(cudaEventElapsedTime(&milliseconds, begin, end),
-             "read domain timing event");
-  return static_cast<double>(milliseconds) * 1.0e-3;
-}
-
-void create_opaque_event(void*& handle, const char* operation)
-{
-  cudaEvent_t event = nullptr;
-  check_cuda(cudaEventCreate(&event), operation);
-  handle = reinterpret_cast<void*>(event);
-}
-
-void destroy_opaque_event(void* handle, const char* operation)
-{
-  check_cuda(cudaEventDestroy(reinterpret_cast<cudaEvent_t>(handle)), operation);
-}
-
-void log_segment_timing(
-    const SegmentTiming& timing, std::uint64_t sequence, MpiRuntime& mpi)
-{
-  constexpr int extra_count = 10 + 2 * SegmentTiming::kHistogramBuckets;
-  constexpr int count = 2 * kTimingFieldCount + extra_count;
-  std::array<double, count> local{};
-  std::array<double, count> sums{};
-  std::array<double, count> minima{};
-  std::array<double, count> maxima{};
-  int cursor = 0;
-  for (int step_class = 0; step_class < 2; ++step_class) {
-    for (int field = 0; field < kTimingFieldCount; ++field) {
-      local[cursor++] = timing.values[step_class][field];
-    }
-  }
-  for (int step_class = 0; step_class < 2; ++step_class) {
-    const double minimum = timing.step_min[step_class];
-    local[cursor++] = std::isfinite(minimum) ? -minimum :
-                      -std::numeric_limits<double>::infinity();
-    local[cursor++] = timing.step_max[step_class];
-  }
-  local[cursor++] = static_cast<double>(timing.displacement_rebuilds);
-  local[cursor++] = static_cast<double>(timing.routing_rebuilds);
-  local[cursor++] = timing.step_loop_wall;
-  local[cursor++] = timing.setup_host;
-  local[cursor++] = timing.setup_cell_neighbor_device;
-  local[cursor++] = timing.setup_nep_device;
-  for (int step_class = 0; step_class < 2; ++step_class) {
-    for (double bucket_count : timing.step_histogram[step_class]) {
-      local[cursor++] = bucket_count;
-    }
-  }
-  mpi.reduce_sum_min_max_doubles(
-      local.data(), sums.data(), minima.data(), maxima.data(), count);
-  if (!mpi.is_root()) return;
-  const char* names[2] = {"ordinary", "rebuild"};
-  const int ranks = mpi.world_size();
-  for (int step_class = 0; step_class < 2; ++step_class) {
-    const int base = step_class * kTimingFieldCount;
-    const double step_count = maxima[base + kCount];
-    const auto mean = [&](TimingField field) {
-      return sums[base + field] / static_cast<double>(ranks);
-    };
-    const auto average_per_step = [&](TimingField field) {
-      return step_count > 0.0 ? mean(field) / step_count : 0.0;
-    };
-    const auto stage = [&](TimingField field, const char* name) {
-      std::cout << ' ' << name << "_seconds_per_step_rank_mean="
-                << average_per_step(field)
-                << ' ' << name << "_seconds_rank_min_total="
-                << minima[base + field]
-                << ' ' << name << "_seconds_rank_max_total="
-                << maxima[base + field];
-    };
-    const int extrema_base = 2 * kTimingFieldCount + step_class * 2;
-    std::cout << std::fixed << std::setprecision(9)
-              << "DMGMD_DOMAIN_TIMING sequence=" << sequence
-              << " class=" << names[step_class]
-              << " count=" << static_cast<std::uint64_t>(step_count)
-              << " step_seconds_rank_mean=" << average_per_step(kStepWall)
-              << " step_seconds_rank_min_total=" << minima[base + kStepWall]
-              << " step_seconds_rank_max_total=" << maxima[base + kStepWall]
-              << " step_seconds_observed_min="
-              << (step_count > 0.0 ? -maxima[extrema_base] : 0.0)
-              << " step_seconds_observed_max="
-              << (step_count > 0.0 ? maxima[extrema_base + 1] : 0.0);
-    stage(kDecision, "decision");
-    stage(kMigration, "migration");
-    stage(kMembershipLayout, "membership_layout");
-    stage(kAllocationUpload, "allocation_upload");
-    stage(kHaloPackDevice, "halo_pack_device");
-    stage(kHaloTransferWait, "halo_transfer_wait");
-    stage(kHaloUnpackDevice, "halo_unpack_device");
-    stage(kCellNeighborDevice, "cell_neighbor_device");
-    stage(kNepDevice, "nep_device");
-    stage(kIntegrationDevice, "integration_device");
-    stage(kThermoDevice, "thermo_device");
-    stage(kIntegrationHost, "integration_host");
-    stage(kThermoHost, "thermo_host");
-    stage(kScientificOutputHost, "scientific_output_host");
-    std::cout << " scientific_output_host_seconds_rank0_total="
-              << timing.values[step_class][kScientificOutputHost];
-    stage(kMpiWait, "mpi_wait");
-    stage(kRemainingHost, "remaining_host");
-    std::cout << '\n';
-  }
-  const int reason_base = 2 * kTimingFieldCount + 4;
-  std::cout << "DMGMD_DOMAIN_REBUILD_REASONS sequence=" << sequence
-            << " displacement=" << static_cast<std::uint64_t>(maxima[reason_base])
-            << " routing=" << static_cast<std::uint64_t>(maxima[reason_base + 1])
-            << '\n';
-  std::cout << "DMGMD_DOMAIN_TIMING_SEGMENT sequence=" << sequence
-            << " step_loop_seconds_rank_mean="
-            << sums[reason_base + 2] / static_cast<double>(ranks)
-            << " step_loop_seconds_rank_min=" << minima[reason_base + 2]
-            << " step_loop_seconds_rank_max=" << maxima[reason_base + 2]
-            << '\n';
-  const int setup_base = reason_base + 3;
-  std::cout << "DMGMD_DOMAIN_TIMING_SETUP sequence=" << sequence
-            << " count=1"
-            << " host_seconds_rank_mean="
-            << sums[setup_base] / static_cast<double>(ranks)
-            << " host_seconds_rank_min=" << minima[setup_base]
-            << " host_seconds_rank_max=" << maxima[setup_base]
-            << " cell_neighbor_device_seconds_rank_mean="
-            << sums[setup_base + 1] / static_cast<double>(ranks)
-            << " cell_neighbor_device_seconds_rank_min=" << minima[setup_base + 1]
-            << " cell_neighbor_device_seconds_rank_max=" << maxima[setup_base + 1]
-            << " nep_device_seconds_rank_mean="
-            << sums[setup_base + 2] / static_cast<double>(ranks)
-            << " nep_device_seconds_rank_min=" << minima[setup_base + 2]
-            << " nep_device_seconds_rank_max=" << maxima[setup_base + 2]
-            << '\n';
-  const int histogram_base = setup_base + 3;
-  for (int step_class = 0; step_class < 2; ++step_class) {
-    std::cout << "DMGMD_DOMAIN_TIMING_HISTOGRAM sequence=" << sequence
-              << " class=" << names[step_class]
-              << " unit=seconds bounds=";
-    double upper = 1.0e-6;
-    for (int bucket = 0; bucket < SegmentTiming::kHistogramBuckets; ++bucket) {
-      if (bucket != 0) std::cout << ',';
-      if (bucket == SegmentTiming::kHistogramBuckets - 1) {
-        std::cout << "inf";
-      } else {
-        std::cout << upper;
-        upper *= 4.0;
-      }
-    }
-    std::cout << " counts=";
-    const int offset = histogram_base +
-                       step_class * SegmentTiming::kHistogramBuckets;
-    for (int bucket = 0; bucket < SegmentTiming::kHistogramBuckets; ++bucket) {
-      if (bucket != 0) std::cout << ',';
-      std::cout << static_cast<std::uint64_t>(sums[offset + bucket]);
-    }
-    std::cout << '\n';
-  }
-  std::cout.flush();
-}
-
-void log_step_trace(
-    const DomainState& state, std::uint64_t sequence, std::uint64_t step,
-    TimedStepClass step_class, const StepTrace& trace,
-    const P2pTimingEvents& halo, const CommunicationVolume& volume)
-{
-  std::ostringstream line;
-  line << std::fixed << std::setprecision(9)
-       << "DMGMD_DOMAIN_TRACE rank=" << state.rank << " pid=" << getpid()
-       << " sequence=" << sequence << " step=" << step
-       << " class=" << (step_class == TimedStepClass::ordinary ? "ordinary" : "rebuild")
-       << " clock=CLOCK_MONOTONIC"
-       << " begin_ns=" << trace.begin_ns
-       << " decision_begin_ns=" << trace.decision_begin_ns
-       << " decision_end_ns=" << trace.decision_end_ns
-       << " rebuild_begin_ns=" << trace.rebuild_begin_ns
-       << " rebuild_end_ns=" << trace.rebuild_end_ns
-       << " halo_begin_ns=" << trace.halo_begin_ns
-       << " halo_end_ns=" << trace.halo_end_ns
-       << " nep_begin_ns=" << trace.nep_begin_ns
-       << " nep_end_ns=" << trace.nep_end_ns
-       << " thermo_end_ns=" << trace.thermo_end_ns
-       << " end_ns=" << trace.end_ns
-       << " pack_enqueue_begin_ns=" << halo.pack_enqueue_begin_ns
-       << " pack_enqueue_end_ns=" << halo.pack_enqueue_end_ns
-       << " d2h_begin_ns=" << halo.d2h_begin_ns
-       << " d2h_end_ns=" << halo.d2h_end_ns
-       << " input_sync_begin_ns=" << halo.input_sync_begin_ns
-       << " input_sync_end_ns=" << halo.input_sync_end_ns
-       << " mpi_post_begin_ns=" << halo.mpi_post_begin_ns
-       << " mpi_waitall_begin_ns=" << halo.mpi_waitall_begin_ns
-       << " mpi_waitall_end_ns=" << halo.mpi_waitall_end_ns
-       << " h2d_begin_ns=" << halo.h2d_begin_ns
-       << " h2d_end_ns=" << halo.h2d_end_ns
-       << " output_sync_begin_ns=" << halo.output_sync_begin_ns
-       << " output_sync_end_ns=" << halo.output_sync_end_ns
-       << " unpack_enqueue_begin_ns=" << halo.unpack_enqueue_begin_ns
-       << " unpack_enqueue_end_ns=" << halo.unpack_enqueue_end_ns
-       << " pack_device_seconds=" << trace.pack_device_seconds
-       << " unpack_device_seconds=" << trace.unpack_device_seconds
-       << " nep_device_seconds=" << trace.nep_device_seconds
-       << " halo_send_bytes_local=" << volume.halo_send_bytes_local
-       << " halo_recv_bytes_local=" << volume.halo_recv_bytes_local
-       << " migration_send_bytes_local=" << volume.migration_send_bytes_local
-       << " migration_recv_bytes_local=" << volume.migration_recv_bytes_local
-       << " control_send_bytes_local=" << volume.control_send_bytes_local
-       << " control_recv_bytes_local=" << volume.control_recv_bytes_local
-       << " collective_calls=" << volume.collective_calls
-       << " mpi_input_bytes_global=" << volume.mpi_input_bytes_global
-       << " mpi_output_bytes_global=" << volume.mpi_output_bytes_global
-       << " mpi_call_seconds_local=" << volume.mpi_wait_seconds_local;
-  std::cout << line.str() << '\n';
-}
 
 // Slot of a global ID inside the identity permutation (identity.global_id
 // is a permutation of [0, N); the map below is built once per use site).
@@ -1458,13 +1032,13 @@ void launch_domain_verlet(DomainState& state, bool first_half, double time_step)
   const int owned = checked_int(state.owned_count(), "owned_count");
   if (owned == 0) return;  // empty slab integrates nothing
   const int stride = checked_int(state.local_count(), "local_count");
-  velocity_verlet_range<<<(owned + kThreads - 1) / kThreads, kThreads>>>(
-      first_half, owned, stride, time_step, state.device.mass.data(),
+  velocity_verlet_owned<<<(owned + kThreads - 1) / kThreads, kThreads>>>(
+      first_half, PrefixRange{}, owned, stride, time_step, state.device.mass.data(),
       state.device.position.data(), state.device.velocity.data(),
       state.device.force.data(), state.device.epoch_displacement.data());
   if (first_half && state.track_unwrapped) {
-    update_unwrapped_range<<<(owned + kThreads - 1) / kThreads, kThreads>>>(
-        owned, stride, state.device.position.data(),
+    update_unwrapped_owned<<<(owned + kThreads - 1) / kThreads, kThreads>>>(
+        PrefixRange{}, owned, stride, state.device.position.data(),
         state.device.previous_position.data(), state.device.unwrapped.data());
   }
   check_cuda(cudaGetLastError(), first_half ? "velocity-Verlet first half"
@@ -1482,8 +1056,8 @@ ThermoState compute_domain_thermo(
 {
   const int owned = checked_int(state.owned_count(), "owned_count");
   const int stride = checked_int(state.local_count(), "local_count");
-  find_owned_thermo_sums_range<<<8, kThermoThreads>>>(
-      owned, stride, state.device.mass.data(), state.device.potential.data(),
+  find_owned_thermo_sums_impl<kThermoThreads><<<8, kThermoThreads>>>(
+      PrefixRange{}, owned, stride, state.device.mass.data(), state.device.potential.data(),
       state.device.velocity.data(), state.device.virial.data(),
       device_thermo.data());
   check_cuda(cudaGetLastError(), "launch owned thermo reduction");
@@ -1732,8 +1306,8 @@ void run_domain_segment(
     const int owned = checked_int(state.owned_count(), "owned_count");
     if (owned != 0) {
       const int stride = checked_int(state.local_count(), "local_count");
-      scale_owned_velocity_range<<<(owned + kThreads - 1) / kThreads, kThreads>>>(
-          owned, stride, factor, state.device.velocity.data());
+      scale_owned_velocity_impl<<<(owned + kThreads - 1) / kThreads, kThreads>>>(
+          PrefixRange{}, owned, stride, factor, state.device.velocity.data());
     }
     check_cuda(cudaGetLastError(), "ensemble velocity scaling");
   };
@@ -1880,8 +1454,8 @@ void run_domain_segment(
                  "record first integration start");
     }
     if (controller.needs_pre_force_kinetic_energy()) {
-      find_owned_thermo_sums_range<<<1, kThermoThreads>>>(
-          checked_int(state.owned_count(), "owned_count"),
+      find_owned_thermo_sums_impl<kThermoThreads><<<1, kThermoThreads>>>(
+            PrefixRange{},           checked_int(state.owned_count(), "owned_count"),
           checked_int(state.local_count(), "local_count"), state.device.mass.data(),
           state.device.potential.data(), state.device.velocity.data(),
           state.device.virial.data(), state.device.thermo.data());
@@ -2261,7 +1835,7 @@ void run_domain_segment(
     if (state.trace_enabled) {
       trace.end_ns = monotonic_ns();
       if (!state.timing_enabled) {
-        log_step_trace(state, sequence, global_step, step_class, trace, halo_events,
+        log_step_trace(state.rank, sequence, global_step, step_class, trace, halo_events,
                        communication);
       }
     }
@@ -2313,7 +1887,7 @@ void run_domain_segment(
         add_seconds(segment_timing, step_class, kHaloUnpackDevice, events.trace.unpack_device_seconds);
       }
       if (state.trace_enabled) {
-        log_step_trace(state, sequence, events.step, step_class, events.trace,
+        log_step_trace(state.rank, sequence, events.step, step_class, events.trace,
                        events.halo, events.communication);
       }
     }
@@ -2403,7 +1977,7 @@ void run_local_domain(
   validate_runtime_ensembles(program);
   const auto npt_mode = config.domain_npt;
   if (program_uses_npt(program) && npt_mode == detail::DomainNptMode::off) {
-    throw std::runtime_error("run_local_domain rejects NPT ensembles; NPT is M1-only");
+    throw std::runtime_error("run_local_domain rejects NPT ensembles; NPT is replicated-full-only");
   }
   const auto total_started = std::chrono::steady_clock::now();
   HostAtoms& identity = model.atoms;  // full replicated host model (static

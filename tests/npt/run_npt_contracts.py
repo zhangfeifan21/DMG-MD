@@ -365,7 +365,7 @@ class ContractRunner:
                         stage, record = self.execute(label, case, ensemble, "candidate", ranks,
                                                      backend, input_name)
                         record["contract"] = self.check_outputs(stage, int(spec["atoms"]), steps)
-                        if not any("mode=m1" in line and "reason=npt-m1-only" in line
+                        if not any("mode=replicated-full" in line and "reason=npt-replicated-only" in line
                                    for line in record["route_lines"]):
                             raise RuntimeError(f"{label}: missing explicit M1-only route record")
                         if ensemble == "npt_ber" and ranks == 1 and backend == self.args.backends[0]:
@@ -408,7 +408,7 @@ class ContractRunner:
                             label, case, ensemble, "candidate", target_ranks, target_backend,
                             f"{ensemble}-resume.in", model_override=checkpoint)
                         record["contract"] = self.check_outputs(resumed, int(spec["atoms"]), 5)
-                        if not any("mode=m1" in line and "reason=npt-m1-only" in line
+                        if not any("mode=replicated-full" in line and "reason=npt-replicated-only" in line
                                    for line in record["route_lines"]):
                             raise RuntimeError(f"{label}: missing explicit M1-only route record")
                         record["restart_classification"] = "NEW_JOB_CROSS_RANK; continuity not promised"
@@ -534,7 +534,7 @@ class ContractRunner:
                                "bulk_modulus_gpa": 2001.0,
                                "max_box_delta_from_initial": max_box_delta,
                                "classification": "negative target pressure accepted; B>2000 fixed-box branch"}
-        if not any("reason=npt-m1-only" in line for line in record["route_lines"]):
+        if not any("reason=npt-replicated-only" in line for line in record["route_lines"]):
             raise RuntimeError("SCR fixed-box negative-pressure case lacks explicit M1 route")
         self.save()
 

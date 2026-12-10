@@ -34,9 +34,9 @@ def candidate_evidence(log, devices, backend, mode, steps, axis='y'):
     domains = [fields(s) for s in log.splitlines() if s.startswith("DMGMD_DOMAIN mode=")]
     if len(domains) != 1 or domains[0]["ranks"] != str(ranks):
         raise ValueError("missing unambiguous dispatch")
-    if ranks == 1 and domains[0]["mode"] not in ("m1", "m1-fallback"):
+    if ranks == 1 and domains[0]["mode"] not in ("replicated-full", "replicated-full-fallback", "m1", "m1-fallback"):
         raise ValueError("single-GPU candidate did not select the full-system path")
-    if ranks > 1 and (domains[0]["mode"] != "m2a" or domains[0].get("axis") != axis
+    if ranks > 1 and (domains[0]["mode"] not in ("local-domain", "m2a") or domains[0].get("axis") != axis
                       or re.findall(r"^DMGMD_DOMAIN_NPT mode=(\S+)", log, re.M) != [mode]):
         raise ValueError("multi-GPU SCR did not use the requested local NPT path")
     times = [fields(s) for s in log.splitlines() if s.startswith("DMGMD_TIMING phase=run ")]

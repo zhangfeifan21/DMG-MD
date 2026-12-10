@@ -318,7 +318,7 @@ class ScrRunner:
         logs = (stage / "execution.stdout").read_text(errors="replace") + "\n" + \
                (stage / "execution.stderr").read_text(errors="replace")
         record["route_lines"] = [line for line in logs.splitlines()
-                                 if "DMGMD_DOMAIN" in line or "npt-m1-only" in line]
+                                 if "DMGMD_DOMAIN" in line or "npt-replicated-only" in line]
         record["output_sha256"] = {p.name: sha(p) for p in stage.iterdir()
                                    if p.is_file() and p.name not in ("model.xyz", "run.in", "nep.txt")}
         record["status"] = "PASS" if rc == 0 else "FAIL"
@@ -416,8 +416,8 @@ class ScrRunner:
             route_text = "\n".join(a.get("route_lines", [])) + "\n" + \
                          Path(a["thermo_path"]).parent.joinpath("execution.stdout").read_text(errors="replace")
             route_text += Path(a["thermo_path"]).parent.joinpath("execution.stderr").read_text(errors="replace")
-            if "npt-m1-only" not in route_text:
-                raise RuntimeError(f"P{ranks}/{backend} route evidence lacks reason=npt-m1-only")
+            if "npt-replicated-only" not in route_text:
+                raise RuntimeError(f"P{ranks}/{backend} route evidence lacks reason=npt-replicated-only")
             diff = DiffCollector(tolerance, enforce=True)
             compare_thermo(baseline_path, Path(a["thermo_path"]), diff,
                            f"SCR route P{ranks}/{backend} vs P1")

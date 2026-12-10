@@ -41,7 +41,7 @@ inline constexpr std::array<const char*, 10> kRuntimeConfigEnvVars = {
     "DMGMD_DOMAIN_OVERLAP",
     "DMGMD_DOMAIN_SCHEDULE",
     "DMGMD_OVERLAP_TRACE",
-    "DMGMD_FORCE_M1_REPLICATED",
+    "DMGMD_FORCE_REPLICATED_FULL",
     "DMGMD_ENSEMBLE_SEED",
     "DMGMD_DOMAIN_TIMING",
     "DMGMD_DOMAIN_TRACE",

@@ -62,8 +62,8 @@ else:
                 thermo.flush()
             time.sleep(.02)
     if engine == "dmgmd":
-        mode = "invalid" if scenario == "wrong-mode" else "m1"
-        print(f"DMGMD_DOMAIN mode={mode} reason=npt-m1-only ranks=1")
+        mode = "invalid" if scenario == "wrong-mode" else "replicated-full"
+        print(f"DMGMD_DOMAIN mode={mode} reason=npt-replicated-only ranks=1")
         for phase in ("run", "total"):
             print(f"DMGMD_TIMING phase={phase} sequence=0 steps=1200 atoms=2 ranks=1 "
                   f"backend={backend} seconds_max={time.monotonic() - started:.6f}")
@@ -118,9 +118,9 @@ def prepare_control(workdir, engine="dmgmd", scenario="normal"):
         files["model.xyz"] = XYZ
         if engine == "dmgmd":
             spec["extra_outputs"] = {"neighbor.out": "replicated force diagnostics"}
-            spec["expected_domain_mode"] = "m1"
+            spec["expected_domain_mode"] = "replicated-full"
             spec["expected_backend"] = "HostStaged"
-            spec["required_log_patterns"] = {"domain": r"^DMGMD_DOMAIN mode=m1\b",
+            spec["required_log_patterns"] = {"domain": r"^DMGMD_DOMAIN mode=replicated-full\b",
                                              "backend": r"^DMGMD_TIMING phase=run .*backend=HostStaged\b"}
     for name, content in files.items():
         (workdir / name).write_text(content)

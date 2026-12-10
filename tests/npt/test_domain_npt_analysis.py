@@ -308,7 +308,7 @@ from pathlib import Path
 text=Path('run.in').read_text().splitlines()
 dt=float(text[0].split()[1]); steps=int(text[1].split()[1])
 mode=os.environ['DMGMD_DOMAIN_NPT']
-print('DMGMD_DOMAIN mode='+('m1' if mode=='off' else 'm2a'))
+print('DMGMD_DOMAIN mode='+('replicated-full' if mode=='off' else 'local-domain'))
 if mode!='off': print('DMGMD_DOMAIN_NPT mode='+mode)
 header=('# dump_thermo 1\\n# synthetic\\n# num_atoms 5760\\n'
         +f'# dt_output {dt} fs\\n'

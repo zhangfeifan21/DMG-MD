@@ -310,26 +310,26 @@ class LongNveTests(unittest.TestCase):
             self.manifest, "nightly", "dense_water_typewise_cutoff"
         )
         release_water = common.profile_case(self.manifest, "release", "dense_water")
-        self.assertEqual(runner.expected_domain_mode(smoke_carbon, 2), "m1-fallback")
-        self.assertEqual(runner.expected_domain_mode(smoke_water, 2), "m2a")
-        self.assertEqual(runner.expected_domain_mode(smoke_water, 4), "m1-fallback")
-        self.assertEqual(runner.expected_domain_mode(nightly_carbon, 2), "m2a")
-        self.assertEqual(runner.expected_domain_mode(nightly_water, 1), "m1-fallback")
-        self.assertEqual(runner.expected_domain_mode(nightly_water, 2), "m2a")
-        self.assertEqual(runner.expected_domain_mode(nightly_water, 4), "m2a")
-        self.assertEqual(runner.expected_domain_mode(nightly_water_typewise, 4), "m2a")
-        self.assertEqual(runner.expected_domain_mode(release_water, 8), "m2a")
+        self.assertEqual(runner.expected_domain_mode(smoke_carbon, 2), "replicated-full-fallback")
+        self.assertEqual(runner.expected_domain_mode(smoke_water, 2), "local-domain")
+        self.assertEqual(runner.expected_domain_mode(smoke_water, 4), "replicated-full-fallback")
+        self.assertEqual(runner.expected_domain_mode(nightly_carbon, 2), "local-domain")
+        self.assertEqual(runner.expected_domain_mode(nightly_water, 1), "replicated-full-fallback")
+        self.assertEqual(runner.expected_domain_mode(nightly_water, 2), "local-domain")
+        self.assertEqual(runner.expected_domain_mode(nightly_water, 4), "local-domain")
+        self.assertEqual(runner.expected_domain_mode(nightly_water_typewise, 4), "local-domain")
+        self.assertEqual(runner.expected_domain_mode(release_water, 8), "local-domain")
         self.assertEqual(
             runner.ordered_configurations(
                 nightly_water, [1, 2, 4], ["HostStaged", "CudaAware"]
             ),
             [
-                ("HostStaged", 1, "m1-fallback"),
-                ("HostStaged", 2, "m2a"),
-                ("HostStaged", 4, "m2a"),
-                ("CudaAware", 1, "m1-fallback"),
-                ("CudaAware", 2, "m2a"),
-                ("CudaAware", 4, "m2a"),
+                ("HostStaged", 1, "replicated-full-fallback"),
+                ("HostStaged", 2, "local-domain"),
+                ("HostStaged", 4, "local-domain"),
+                ("CudaAware", 1, "replicated-full-fallback"),
+                ("CudaAware", 2, "local-domain"),
+                ("CudaAware", 4, "local-domain"),
             ],
         )
         with self.assertRaises(common.baseline.BaselineError):
@@ -341,7 +341,7 @@ class LongNveTests(unittest.TestCase):
             stage.mkdir()
             center = (
                 "replicated-full false"
-                if mode == "m1-fallback"
+                if mode == "replicated-full-fallback"
                 else "local-domain-force-centers true"
             ).split()
             lines = [
@@ -362,7 +362,7 @@ class LongNveTests(unittest.TestCase):
                 "DMGMD_CENTER_OWNERSHIP rank=0 owned_count=2",
                 "DMGMD_CENTER_OWNERSHIP rank=1 owned_count=2",
             ]
-            if mode == "m2a":
+            if mode == "local-domain":
                 lines.extend(
                     (
                         "DMGMD_DOMAIN_LAYOUT rank=0 step=0 owned=2 dep_left=0 "
@@ -391,10 +391,10 @@ class LongNveTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            m1 = write_stage(root, "m1-fallback")
-            m2a = write_stage(root, "m2a")
-            runner.validate_candidate_stage(m1, 2, "HostStaged", "m1-fallback")
-            runner.validate_candidate_stage(m2a, 2, "HostStaged", "m2a")
+            m1 = write_stage(root, "replicated-full-fallback")
+            m2a = write_stage(root, "local-domain")
+            runner.validate_candidate_stage(m1, 2, "HostStaged", "replicated-full-fallback")
+            runner.validate_candidate_stage(m2a, 2, "HostStaged", "local-domain")
             performance = root / "m2a-performance"
             performance.mkdir()
             performance_stdout = "\n".join(
@@ -409,22 +409,22 @@ class LongNveTests(unittest.TestCase):
             )
             (performance / "run.in").write_text("run 1\n", encoding="utf-8")
             runner.validate_candidate_stage(
-                performance, 2, "HostStaged", "m2a",
+                performance, 2, "HostStaged", "local-domain",
                 require_domain_layouts=False,
             )
             with self.assertRaises(common.baseline.BaselineError):
                 runner.validate_candidate_stage(
-                    performance, 2, "HostStaged", "m2a"
+                    performance, 2, "HostStaged", "local-domain"
                 )
             with self.assertRaises(common.baseline.BaselineError):
                 runner.validate_candidate_stage(
-                    m2a, 2, "HostStaged", "m2a",
+                    m2a, 2, "HostStaged", "local-domain",
                     require_domain_layouts=False,
                 )
             with self.assertRaises(common.baseline.BaselineError):
-                runner.validate_candidate_stage(m1, 2, "HostStaged", "m2a")
+                runner.validate_candidate_stage(m1, 2, "HostStaged", "local-domain")
             with self.assertRaises(common.baseline.BaselineError):
-                runner.validate_candidate_stage(m2a, 2, "HostStaged", "m1-fallback")
+                runner.validate_candidate_stage(m2a, 2, "HostStaged", "replicated-full-fallback")
 
     def test_candidate_environments_enable_parsed_diagnostics(self) -> None:
         # The m2a stage validation parses per-rank DMGMD_DOMAIN_LAYOUT

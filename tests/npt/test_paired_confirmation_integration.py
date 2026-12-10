@@ -199,7 +199,7 @@ class PairedConfirmationIntegrationTests(unittest.TestCase):
                                "thermo_sha256": cli.sha256(thermo), "pid": len(runs) + 1000,
                                "started_at_utc": started.isoformat().replace("+00:00", "Z"),
                                "ended_at_utc": ended.isoformat().replace("+00:00", "Z"),
-                               "route_lines": ["mode=m1", "reason=npt-m1-only"]}
+                               "route_lines": ["mode=replicated-full", "reason=npt-replicated-only"]}
                         if engine == "candidate":
                             run["ensemble_seed"] = str(seed)
                             if cohort == "bridge_base":

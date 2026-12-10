@@ -22,12 +22,12 @@ class HarnessTests(unittest.TestCase):
     def test_parse_domain_mode_and_records(self) -> None:
         stdout = (
             "header\n"
-            "DMGMD_DOMAIN mode=m2a ranks=4 axis=0\n"
+            "DMGMD_DOMAIN mode=local-domain ranks=4 axis=0\n"
             "DMGMD_DOMAIN_SUMMARY rank=0 owned=100\n"
             "DMGMD_DOMAIN_SUMMARY rank=1 owned=100\n"
         )
         mode = parse_domain_mode(stdout)
-        self.assertEqual(mode["mode"], "m2a")
+        self.assertEqual(mode["mode"], "local-domain")
         self.assertEqual(mode["ranks"], "4")
         summaries = parse_domain_records(stdout, "DMGMD_DOMAIN_SUMMARY ")
         self.assertEqual(len(summaries), 2)

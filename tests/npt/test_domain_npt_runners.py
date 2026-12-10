@@ -9,16 +9,16 @@ from run_domain_npt import check_route
 
 class RouteTest(unittest.TestCase):
     def test_local_requires_both_exact_records(self):
-        check_route('DMGMD_DOMAIN mode=m2a\nDMGMD_DOMAIN_NPT mode=affine\n', 2, 'affine')
-        for log in ('DMGMD_DOMAIN mode=m1-fallback\nDMGMD_DOMAIN_NPT mode=affine',
-                    'DMGMD_DOMAIN mode=m2a\n',
-                    'DMGMD_DOMAIN mode=m2a\nDMGMD_DOMAIN_NPT mode=rebuild'):
+        check_route('DMGMD_DOMAIN mode=local-domain\nDMGMD_DOMAIN_NPT mode=affine\n', 2, 'affine')
+        for log in ('DMGMD_DOMAIN mode=replicated-full-fallback\nDMGMD_DOMAIN_NPT mode=affine',
+                    'DMGMD_DOMAIN mode=local-domain\n',
+                    'DMGMD_DOMAIN mode=local-domain\nDMGMD_DOMAIN_NPT mode=rebuild'):
             with self.assertRaises(ValueError): check_route(log, 2, 'affine')
 
     def test_off_cannot_claim_local_npt(self):
-        check_route('DMGMD_DOMAIN mode=m1-fallback\n', 2, 'off')
+        check_route('DMGMD_DOMAIN mode=replicated-full-fallback\n', 2, 'off')
         with self.assertRaises(ValueError):
-            check_route('DMGMD_DOMAIN mode=m2a\nDMGMD_DOMAIN_NPT mode=affine', 2, 'off')
+            check_route('DMGMD_DOMAIN mode=local-domain\nDMGMD_DOMAIN_NPT mode=affine', 2, 'off')
 
 # --- Merged from test_domain_npt_contracts_runner.py ---
 """CPU checks for the operational runner's generated input and fail-closed route."""
@@ -181,12 +181,12 @@ class ContractInputTests(unittest.TestCase):
         with self.assertRaises(ValueError): pmpi.census(line + '\n' + line, 1)
 
     def test_fallback_never_counts_as_local(self):
-        fallback = 'DMGMD_DOMAIN mode=m1-fallback\nDMGMD_DOMAIN_NPT mode=rebuild\n'
+        fallback = 'DMGMD_DOMAIN mode=replicated-full-fallback\nDMGMD_DOMAIN_NPT mode=rebuild\n'
         with self.assertRaises(ValueError):
             domain.check_route(fallback, 2, 'rebuild')
         with self.assertRaises(ValueError):
-            domain.check_route('DMGMD_DOMAIN mode=m2a\n', 2, 'rebuild')
-        domain.check_route('DMGMD_DOMAIN mode=m2a\nDMGMD_DOMAIN_NPT mode=rebuild\n', 2, 'rebuild')
+            domain.check_route('DMGMD_DOMAIN mode=local-domain\n', 2, 'rebuild')
+        domain.check_route('DMGMD_DOMAIN mode=local-domain\nDMGMD_DOMAIN_NPT mode=rebuild\n', 2, 'rebuild')
 
 # --- Merged from test_domain_npt_migration.py ---
 """CPU tests of the dynamic-box manager replay and frozen input contracts."""

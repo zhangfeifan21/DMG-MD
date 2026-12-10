@@ -125,7 +125,7 @@ RuntimeConfig parse_runtime_config(const EnvLookup& lookup, const RunProgram& pr
     throw std::invalid_argument("DMGMD_OVERLAP_TRACE requires overlap mode");
   }
 
-  const auto force_replicated = lookup("DMGMD_FORCE_M1_REPLICATED");
+  const auto force_replicated = lookup("DMGMD_FORCE_REPLICATED_FULL");
   cfg.force_replicated_for_testing = force_replicated.has_value() && *force_replicated == "1";
 
   cfg.domain_diagnostics =
@@ -169,7 +169,7 @@ RuntimeConfig load_runtime_config(MpiRuntime& mpi, const RunProgram& program)
         {"DMGMD_DOMAIN_OVERLAP", "domain overlap mode"},
         {"DMGMD_DOMAIN_SCHEDULE", "domain force schedule"},
         {"DMGMD_OVERLAP_TRACE", "overlap trace mode"},
-        {"DMGMD_FORCE_M1_REPLICATED", "DMGMD_FORCE_M1_REPLICATED enabled"},
+        {"DMGMD_FORCE_REPLICATED_FULL", "DMGMD_FORCE_REPLICATED_FULL enabled"},
         {"DMGMD_ENSEMBLE_SEED", "ensemble seed"},
         {"DMGMD_DOMAIN_TIMING", "domain timing configuration"},
         {"DMGMD_DOMAIN_TRACE", "domain trace configuration"},

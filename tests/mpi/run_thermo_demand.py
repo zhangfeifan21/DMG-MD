@@ -73,7 +73,7 @@ def run_pair(args, root, name, model, run, counts, ranks, backend, mode='off', t
         if tests_dir not in sys.path:
             sys.path.insert(0, tests_dir)
         from common import parse_domain_records
-        local_domain = any(rec.get('mode') == 'm2a' for rec in parse_domain_records(output['stdout']))
+        local_domain = any(rec.get('mode') == 'local-domain' for rec in parse_domain_records(output['stdout']))
         expected = sum(counts) if version == 'after' and local_domain else expected_steps
         if any(int(row['thermo_sums']) != expected for row in witnesses):
             raise ValueError('thermo sum count differs: '+str(work)+' '+str(witnesses))
@@ -136,7 +136,7 @@ def main():
             for name, model, run, counts in cases()[:1]:
                 records += run_pair(args, root, 'm1-p1', model, run, counts, 1, backend)
                 small_model = domain.EMPTY_LOCAL_MODEL.replace('Lattice="64 ', 'Lattice="24 ')
-                records += run_pair(args, root, 'm1-fallback', small_model, run, counts, 2, backend)
+                records += run_pair(args, root, 'replicated-full-fallback', small_model, run, counts, 2, backend)
             for name, model, run, counts in cases():
                 if name not in ('silent', 'union', 'multi-run', 'empty-local', 'nvt'):
                     continue

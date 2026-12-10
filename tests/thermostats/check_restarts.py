@@ -77,7 +77,7 @@ def candidate_sources(sources: list[Path]) -> list[dict]:
                 path = cwd / name
                 if not path.is_file() or sha256(path) != expected:
                     raise RuntimeError(f"{label}: source output hash verification failed: {name}")
-            if record.get("mode") not in ("m1-fallback", "m2a"):
+            if record.get("mode") not in ("replicated-full-fallback", "local-domain"):
                 continue
             signature = (
                 record.get("ensemble"), input_hashes.get("nep.txt"),
@@ -173,7 +173,7 @@ def main_run(args: argparse.Namespace) -> int:
             target_ranks = int(source_record["ranks"])
             backend = source_record["backend"]
             source_mode = source_record["mode"]
-            route_case = "domain" if source_mode == "m2a" else "fallback"
+            route_case = "domain" if source_mode == "local-domain" else "fallback"
             label = f"resume-{source_record['label']}-p{target_ranks}-{backend}"
             stage = runner.execute(
                 label, ensemble_name, route_case, target_ranks, backend,
@@ -225,7 +225,7 @@ def main_run(args: argparse.Namespace) -> int:
             run_text, _, ensemble_line = restart_run(source_stage)
             label = f"crossrank-resume-{ensemble_name}-p1-to-p4-{source_record['backend']}"
             backend = source_record["backend"]
-            route_case = "domain" if source_record["mode"] == "m2a" else "fallback"
+            route_case = "domain" if source_record["mode"] == "local-domain" else "fallback"
             stage = runner.execute(
                 label, ensemble_name, route_case, 4, backend,
                 {"steps": 5, "dt_fs": 0.0, "damping_steps": 0.0,

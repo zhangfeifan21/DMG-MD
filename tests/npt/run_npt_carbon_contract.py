@@ -171,7 +171,7 @@ def run(args: argparse.Namespace) -> None:
         if candidate_run:
             steps = 100 if kind == "npt_ber" else 20
             record["contract"] = finite_outputs(stage, steps)
-            if not any("mode=m1" in line and "reason=npt-m1-only" in line
+            if not any("mode=replicated-full" in line and "reason=npt-replicated-only" in line
                        for line in record["route_lines"]):
                 raise RuntimeError(f"{label}: missing M1 NPT route diagnostic")
         record["output_sha256"] = {p.name: sha(p) for p in stage.iterdir()

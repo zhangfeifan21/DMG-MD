@@ -903,6 +903,7 @@ int MpiRuntime::local_size() const noexcept { return impl_->local_size; }
 int MpiRuntime::cuda_device() const noexcept { return impl_->device; }
 bool MpiRuntime::is_root() const noexcept { return impl_->rank == 0; }
 CommunicationBackend MpiRuntime::backend() const noexcept { return impl_->backend; }
+std::uint64_t MpiRuntime::communication_log_interval() const noexcept { return impl_->communication_log_interval; }
 const std::string& MpiRuntime::hostname() const noexcept { return impl_->hostname; }
 const char* MpiRuntime::backend_name() const noexcept
 {
@@ -2000,96 +2001,6 @@ void MpiRuntime::scatterv_prefix_device_soa_from_root(
   volume.mpi_input_bytes_global += bytes;
   volume.mpi_output_bytes_global += bytes;
   volume.host_to_device_bytes_global += bytes;
-}
-
-void MpiRuntime::log_step_communication(
-    std::uint64_t step,
-    const CommunicationVolume& volume) const
-{
-  if (!is_root()) return;
-  if (step % impl_->communication_log_interval != 0) return;
-  std::cout << "DMGMD_COMM step=" << step << " backend=" << backend_name()
-            << " collective_calls=" << volume.collective_calls
-            << " mpi_input_bytes_global=" << volume.mpi_input_bytes_global
-            << " mpi_output_bytes_global=" << volume.mpi_output_bytes_global
-            << " device_to_host_bytes_global=" << volume.device_to_host_bytes_global
-            << " host_to_device_bytes_global=" << volume.host_to_device_bytes_global
-            << " output_download_bytes=" << volume.output_download_bytes
-            << " p2p_calls=" << volume.p2p_calls
-            << " halo_send_bytes_local=" << volume.halo_send_bytes_local
-            << " halo_recv_bytes_local=" << volume.halo_recv_bytes_local
-            << " migration_send_bytes_local=" << volume.migration_send_bytes_local
-            << " migration_recv_bytes_local=" << volume.migration_recv_bytes_local
-            << " control_send_bytes_local=" << volume.control_send_bytes_local
-            << " control_recv_bytes_local=" << volume.control_recv_bytes_local << '\n';
-  std::cout.flush();
-}
-
-void MpiRuntime::log_step_domain_communication(
-    std::uint64_t step,
-    const CommunicationVolume& volume) const
-{
-  // Every rank reports its own LOCAL p2p classes (rank 0's DMGMD_COMM line
-  // only carries its own local values); the mpirun I/O forwarding collects
-  // the per-rank lines so tests can verify each rank exactly.
-  if (step % impl_->communication_log_interval != 0) return;
-  std::cout << "DMGMD_DOMAIN_COMM rank=" << world_rank() << " step=" << step
-            << " backend=" << backend_name()
-            << " p2p_calls=" << volume.p2p_calls
-            << " halo_send_bytes_local=" << volume.halo_send_bytes_local
-            << " halo_recv_bytes_local=" << volume.halo_recv_bytes_local
-            << " migration_send_bytes_local=" << volume.migration_send_bytes_local
-            << " migration_recv_bytes_local=" << volume.migration_recv_bytes_local
-            << " control_send_bytes_local=" << volume.control_send_bytes_local
-            << " control_recv_bytes_local=" << volume.control_recv_bytes_local << '\n';
-  std::cout.flush();
-}
-
-void MpiRuntime::log_timing(
-    const char* phase,
-    std::uint64_t sequence,
-    std::uint64_t steps,
-    std::size_t atoms,
-    double elapsed_seconds) const
-{
-  if (phase == nullptr || phase[0] == '\0') {
-    throw std::invalid_argument("timing phase must not be empty");
-  }
-  if (!std::isfinite(elapsed_seconds) || elapsed_seconds < 0.0) {
-    throw std::invalid_argument("timing duration must be finite and non-negative");
-  }
-  double minimum = 0.0;
-  double maximum = 0.0;
-  double sum = 0.0;
-  check_mpi(MPI_Reduce(&elapsed_seconds, &minimum, 1, MPI_DOUBLE, MPI_MIN, 0,
-                       MPI_COMM_WORLD),
-            "reduce minimum runtime timing");
-  check_mpi(MPI_Reduce(&elapsed_seconds, &maximum, 1, MPI_DOUBLE, MPI_MAX, 0,
-                       MPI_COMM_WORLD),
-            "reduce maximum runtime timing");
-  check_mpi(MPI_Reduce(&elapsed_seconds, &sum, 1, MPI_DOUBLE, MPI_SUM, 0,
-                       MPI_COMM_WORLD),
-            "reduce mean runtime timing");
-  if (!is_root()) return;
-
-  const double mean = sum / static_cast<double>(world_size());
-  const double atom_steps =
-      static_cast<double>(atoms) * static_cast<double>(steps);
-  const double throughput = maximum > 0.0 ? atom_steps / maximum : 0.0;
-  std::ostringstream line;
-  line << std::fixed << std::setprecision(9)
-       << "DMGMD_TIMING phase=" << phase
-       << " sequence=" << sequence
-       << " steps=" << steps
-       << " atoms=" << atoms
-       << " ranks=" << world_size()
-       << " backend=" << backend_name()
-       << " seconds_min=" << minimum
-       << " seconds_mean=" << mean
-       << " seconds_max=" << maximum
-       << " global_atom_steps_per_second=" << throughput;
-  std::cout << line.str() << '\n';
-  std::cout.flush();
 }
 
 void MpiRuntime::report_error(const char* category, const std::string& message) const

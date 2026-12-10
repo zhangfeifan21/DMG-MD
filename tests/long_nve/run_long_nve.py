@@ -31,7 +31,7 @@ baseline = common.baseline
 DEFAULT_REFERENCE = PROJECT_ROOT.parent / "gpumd-reference" / "src" / "gpumd"
 RUN_CHECKPOINT_NAME = ".dmgmd-run-checkpoint.json"
 CONFIG_COMPLETE_NAME = ".dmgmd-config-complete.json"
-DOMAIN_MODE_ORDER = ("m1-fallback", "m2a")
+DOMAIN_MODE_ORDER = ("replicated-full-fallback", "local-domain")
 
 
 def comma_list(text: str) -> List[str]:
@@ -834,8 +834,8 @@ def main() -> int:
         f"cases={','.join(case_names)} seeds={','.join(str(value) for value in seeds)} "
         f"ranks={','.join(str(value) for value in ranks)} backends={','.join(backends)} "
         f"domain_modes={','.join(active_domain_modes)} "
-        f"m1_configs={domain_mode_counts['m1-fallback']} "
-        f"m2a_configs={domain_mode_counts['m2a']} "
+        f"m1_configs={domain_mode_counts['replicated-full-fallback']} "
+        f"m2a_configs={domain_mode_counts['local-domain']} "
         f"sections={','.join(sections)} retries={args.retries} work_root={work_root}",
         flush=True,
     )

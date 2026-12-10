@@ -28,10 +28,10 @@ def write_scr_fixture(path, engine, seed):
         row = [300+j, 0, 0, 1, 1, 1, 0, 0, 0, j, 0, 0, 0, 1, 0, 0, 0, 1]
         thermo += " ".join(map(str, row)) + "\n"
     (path / "thermo.out").write_text(thermo)
-    domain = dict(mode="m1", ranks="1")
+    domain = dict(mode="replicated-full", ranks="1")
     log = (f"number of GPUs = 1\nGPUMD_ENSEMBLE_SEED {seed}\nFinished running GPUMD.\n"
            if engine == "gpumd" else "DMGMD_MPI rank=0 world_size=1 cuda_uuid=0011 backend=HostStaged\n"
-           "DMGMD_DOMAIN mode=m1 ranks=1\nDMGMD_TIMING phase=run steps=24 seconds_max=1.0\n")
+           "DMGMD_DOMAIN mode=replicated-full ranks=1\nDMGMD_TIMING phase=run steps=24 seconds_max=1.0\n")
     (path / "run.log").write_text(log)
     rec = dict(stage="pilot", material="carbon", group=group, engine=engine,
         valid=True, exit_code=0, ensemble_seed=seed, requested_seed=seed, devices=["GPU-0011"],
@@ -299,11 +299,11 @@ class ThreeMaterialPilotTest(unittest.TestCase):
     def test_rejects_wrong_dispatch_or_rank_mapping(self):
         log = ("DMGMD_MPI rank=0 world_size=2 cuda_uuid=0011 backend=CudaAware\n"
                "DMGMD_MPI rank=1 world_size=2 cuda_uuid=0022 backend=CudaAware\n"
-               "DMGMD_DOMAIN mode=m2a axis=y ranks=2\nDMGMD_DOMAIN_NPT mode=affine\n"
+               "DMGMD_DOMAIN mode=local-domain axis=y ranks=2\nDMGMD_DOMAIN_NPT mode=affine\n"
                "DMGMD_TIMING phase=run steps=16 seconds_max=2.1\n")
         args = (["GPU-0011", "GPU-0022"], "CudaAware", "affine", 16)
         self.assertEqual(pilot.candidate_evidence(log, *args)[1], 2.1)
-        for old, new in (("m2a", "m1-fallback"), ("cuda_uuid=0022", "cuda_uuid=0011"),
+        for old, new in (("local-domain", "replicated-full-fallback"), ("cuda_uuid=0022", "cuda_uuid=0011"),
                          ("mode=affine", "mode=rebuild"), ("steps=16", "steps=15"),
                          ("backend=CudaAware", "backend=HostStaged")):
             with self.subTest(old=old), self.assertRaises(ValueError):

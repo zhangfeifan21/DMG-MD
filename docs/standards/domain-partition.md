@@ -179,7 +179,7 @@ key 不同先撤销 valid 再生成 mask；生成失败不发布部分结果。�
 显式详细诊断或 verify 输出 `DMGMD_PARTITION rank=... step=... call=... mode=split|full`
 及 reason、epoch/generation、classified、I/E/O/D/L、classify_host_seconds、oracle/poison。
 `DMGMD_PARTITION_SUMMARY` 为每 rank/段累计 split/full/classification 次数，关闭详细日志也保留；
-`DMGMD_PARTITION_CONFIG` 是程序实际解析的模式；全量复制另记录 `reason=m1-fallback`。
+`DMGMD_PARTITION_CONFIG` 是程序实际解析的模式；全量复制另记录 `reason=replicated-full-fallback`。
 O8.5 非空调用的每步详细记录实际 schedule 和六类 kernel 的 launch 次数；空 local
 以 `full/empty-local` 记录，当前调用不启动 kernel，累计 launch 数保持不变。summary 记录累计 producer
 调用和各类实际 dispatch 次数，排除 verify replay。分类覆盖与 oracle 验证中心唯一性，

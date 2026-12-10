@@ -23,7 +23,7 @@ ensemble npt_scr T1 T2 Tdamp P B tau_p
 运行时用 eV/Å³ 计算压力，`thermo.out` 用 GPa，换算常数为 160.2177。12 或 18 个 token 的各向异性形式、三斜盒及非周期盒均不支持。
 
 默认 `DMGMD_DOMAIN_NPT=off` 时，只要 `run.in` 含任一 NPT 声明，整份作业就走全量复制，
-日志为 `DMGMD_DOMAIN mode=m1 reason=npt-m1-only`。P1 始终走全量复制。
+日志为 `DMGMD_DOMAIN mode=replicated-full reason=npt-replicated-only`。P1 始终走全量复制。
 P>1 可显式选择 `rebuild` 或 `affine`，须满足局部域分解的几何判据。回退与运行中的
 失败条件见[局部 NPT](domain-npt.md)。当前势函数限于普通 NEP 和 NEP-ZBL。
 

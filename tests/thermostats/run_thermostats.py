@@ -164,7 +164,7 @@ class Runner:
             env["CUDA_VISIBLE_DEVICES"] = self.args.devices[0]
         elif ranks > 1 and case in ("fallback", "cluster_fallback"):
             # These registered geometries explicitly exercise replicated-full.
-            env["DMGMD_FORCE_M1_REPLICATED"] = "1"
+            env["DMGMD_FORCE_REPLICATED_FULL"] = "1"
         env["DMGMD_COMM_BACKEND"] = backend
         env["DMGMD_ENSEMBLE_SEED"] = str(seed)
         env["DMGMD_COMM_LOG_INTERVAL"] = str(profile.get("communication_interval", 1))
@@ -214,7 +214,7 @@ class Runner:
                     if not mode:
                         raise RuntimeError(f"{label}: missing data-plane proof")
                     record.update(mode=mode[1], mode_detail=mode[2])
-                    expected = "m2a" if case in ("domain", "cluster_domain") and ranks > 1 else "m1-fallback"
+                    expected = "local-domain" if case in ("domain", "cluster_domain") and ranks > 1 else "replicated-full-fallback"
                     if mode[1] != expected:
                         raise RuntimeError(f"{label}: route {mode[1]}, expected {expected}")
                     rank_logs = [line for line in logs.splitlines() if line.startswith("DMGMD_MPI rank=")]
