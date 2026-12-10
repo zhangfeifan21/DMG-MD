@@ -56,7 +56,7 @@ int main()
   // 1. Defaults when environment is empty
   {
     const auto cfg = dmgmd::parse_runtime_config(from_map({}), nve);
-    if (cfg.domain_npt != dmgmd::DomainNptMode::off ||
+    if (cfg.domain_npt != dmgmd::DomainNptMode::affine ||
         cfg.partition_mode != gpumd_compat::DomainPartitionMode::off ||
         cfg.overlap_mode != gpumd_compat::DomainOverlapMode::off ||
         cfg.schedule != gpumd_compat::DomainSchedule::split ||

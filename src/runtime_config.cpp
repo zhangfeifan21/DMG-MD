@@ -22,7 +22,8 @@ bool parse_binary_flag(const std::optional<std::string>& value, const char* name
 
 DomainNptMode parse_domain_npt_mode(const std::optional<std::string>& value)
 {
-  if (!value.has_value() || *value == "off") return DomainNptMode::off;
+  if (!value.has_value()) return DomainNptMode::affine;
+  if (*value == "off") return DomainNptMode::off;
   if (*value == "rebuild") return DomainNptMode::rebuild;
   if (*value == "affine") return DomainNptMode::affine;
   throw std::invalid_argument("DMGMD_DOMAIN_NPT must be off, rebuild, or affine");

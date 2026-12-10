@@ -20,8 +20,8 @@ int main(int argc, char** argv)
       throw std::runtime_error("affine scalar budget failed its boundary cases");
     const dmgmd::RunProgram empty_program{};
     unsetenv("DMGMD_DOMAIN_NPT");
-    if (dmgmd::load_runtime_config(mpi, empty_program).domain_npt != dmgmd::DomainNptMode::off)
-      throw std::runtime_error("unset domain NPT must default to off");
+    if (dmgmd::load_runtime_config(mpi, empty_program).domain_npt != dmgmd::DomainNptMode::affine)
+      throw std::runtime_error("unset domain NPT must default to affine");
     for (const auto& [setting, expected] : {
              std::pair{"off", dmgmd::DomainNptMode::off},
              std::pair{"rebuild", dmgmd::DomainNptMode::rebuild},
@@ -35,7 +35,7 @@ int main(int argc, char** argv)
     try { static_cast<void>(dmgmd::load_runtime_config(mpi, empty_program)); }
     catch (const std::invalid_argument&) { invalid_rejected = true; }
     if (!invalid_rejected) throw std::runtime_error("invalid domain NPT mode accepted");
-    unsetenv("DMGMD_DOMAIN_NPT");
+    setenv("DMGMD_DOMAIN_NPT", "off", 1);
     for (const auto& [name, kind] : {
              std::pair{"npt_ber", dmgmd::EnsembleKind::npt_ber},
              std::pair{"npt_scr", dmgmd::EnsembleKind::npt_scr}}) {
