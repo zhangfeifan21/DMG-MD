@@ -18,20 +18,21 @@ int main(int argc, char** argv)
         dmgmd::affine_budget_allows_reuse(std::numeric_limits<double>::quiet_NaN(),
                                          0.0, 5.0, 0.0, 0.0, 1.0))
       throw std::runtime_error("affine scalar budget failed its boundary cases");
+    const dmgmd::RunProgram empty_program{};
     unsetenv("DMGMD_DOMAIN_NPT");
-    if (dmgmd::detail::domain_npt_mode(mpi) != dmgmd::detail::DomainNptMode::off)
+    if (dmgmd::load_runtime_config(mpi, empty_program).domain_npt != dmgmd::DomainNptMode::off)
       throw std::runtime_error("unset domain NPT must default to off");
     for (const auto& [setting, expected] : {
-             std::pair{"off", dmgmd::detail::DomainNptMode::off},
-             std::pair{"rebuild", dmgmd::detail::DomainNptMode::rebuild},
-             std::pair{"affine", dmgmd::detail::DomainNptMode::affine}}) {
+             std::pair{"off", dmgmd::DomainNptMode::off},
+             std::pair{"rebuild", dmgmd::DomainNptMode::rebuild},
+             std::pair{"affine", dmgmd::DomainNptMode::affine}}) {
       setenv("DMGMD_DOMAIN_NPT", setting, 1);
-      if (dmgmd::detail::domain_npt_mode(mpi) != expected)
+      if (dmgmd::load_runtime_config(mpi, empty_program).domain_npt != expected)
         throw std::runtime_error(std::string("incorrect domain NPT mode: ") + setting);
     }
     setenv("DMGMD_DOMAIN_NPT", "invalid", 1);
     bool invalid_rejected = false;
-    try { static_cast<void>(dmgmd::detail::domain_npt_mode(mpi)); }
+    try { static_cast<void>(dmgmd::load_runtime_config(mpi, empty_program)); }
     catch (const std::invalid_argument&) { invalid_rejected = true; }
     if (!invalid_rejected) throw std::runtime_error("invalid domain NPT mode accepted");
     unsetenv("DMGMD_DOMAIN_NPT");
@@ -52,7 +53,8 @@ int main(int argc, char** argv)
       const std::uint64_t allocations_before = gpumd_compat::gpu_vector_allocation_count();
       bool rejected = false;
       try {
-        dmgmd::run_local_domain(program, std::move(model), box, nullptr, eligible, mpi);
+        const dmgmd::RuntimeConfig config = dmgmd::load_runtime_config(mpi, program);
+        dmgmd::run_local_domain(program, std::move(model), box, nullptr, eligible, config, mpi);
       } catch (const std::runtime_error& error) {
         rejected = std::string(error.what()).find("run_local_domain rejects NPT") !=
                    std::string::npos;

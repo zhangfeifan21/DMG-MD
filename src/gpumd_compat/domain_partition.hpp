@@ -33,16 +33,6 @@ inline double producer_inset(double build_radius, double axis_length) {
 inline bool geometric_early(double q, double lo, double hi, double inset) {
   return q > lo && q < hi && std::min(q-lo, hi-q) > inset;
 }
-inline DomainSchedule domain_schedule()
-{
-  const char* value = std::getenv("DMGMD_DOMAIN_SCHEDULE");
-  const std::string mode = value ? value : "split";
-  if (mode == "split") return DomainSchedule::split;
-  if (mode == "producer") return DomainSchedule::producer;
-  if (mode == "producer-compact") return DomainSchedule::producer_compact;
-  if (mode == "producer-geometry") return DomainSchedule::producer_geometry;
-  throw std::invalid_argument("DMGMD_DOMAIN_SCHEDULE must be split or producer or producer-compact or producer-geometry");
-}
 inline const char* schedule_name(DomainSchedule mode)
 {
   switch (mode) {
@@ -53,26 +43,8 @@ inline const char* schedule_name(DomainSchedule mode)
   }
   throw std::logic_error("invalid domain schedule");
 }
-inline DomainOverlapMode domain_overlap_mode()
-{
-  const char* value = std::getenv("DMGMD_DOMAIN_OVERLAP");
-  const std::string mode = value ? value : "off";
-  if (mode == "off") return DomainOverlapMode::off;
-  if (mode == "wait") return DomainOverlapMode::wait;
-  if (mode == "poll") return DomainOverlapMode::poll;
-  throw std::invalid_argument("DMGMD_DOMAIN_OVERLAP must be off, wait or poll");
-}
 inline const char* overlap_name(DomainOverlapMode mode)
 { return mode == DomainOverlapMode::off ? "off" : mode == DomainOverlapMode::wait ? "wait" : "poll"; }
-inline DomainPartitionMode domain_partition_mode()
-{
-  const char* value = std::getenv("DMGMD_DOMAIN_PARTITION");
-  const std::string mode = value ? value : "off";
-  if (mode == "off") return DomainPartitionMode::off;
-  if (mode == "serial") return DomainPartitionMode::serial;
-  if (mode == "verify") return DomainPartitionMode::verify;
-  throw std::invalid_argument("DMGMD_DOMAIN_PARTITION must be off, serial or verify");
-}
 struct DomainPartitionKey;
 struct DomainForceContext {
   DomainPartitionMode mode = DomainPartitionMode::off;

@@ -492,14 +492,6 @@ struct StepTimingEvents {
          static_cast<std::uint64_t>(stamp.tv_nsec);
 }
 
-[[nodiscard]] bool domain_trace_enabled()
-{
-  const char* value = std::getenv("DMGMD_DOMAIN_TRACE");
-  if (value == nullptr || value[0] == '\0' || std::strcmp(value, "0") == 0) return false;
-  if (std::strcmp(value, "1") == 0) return true;
-  throw std::runtime_error("DMGMD_DOMAIN_TRACE must be 0 or 1");
-}
-
 [[nodiscard]] int timing_histogram_bucket(double seconds)
 {
   // Powers of four from 1 us through roughly four seconds; the final bucket
@@ -511,16 +503,6 @@ struct StepTimingEvents {
     upper *= 4.0;
   }
   return SegmentTiming::kHistogramBuckets - 1;
-}
-
-[[nodiscard]] bool domain_timing_enabled()
-{
-  const char* value = std::getenv("DMGMD_DOMAIN_TIMING");
-  if (value == nullptr || value[0] == '\0' || std::strcmp(value, "0") == 0) {
-    return false;
-  }
-  if (std::strcmp(value, "1") == 0) return true;
-  throw std::runtime_error("DMGMD_DOMAIN_TIMING must be 0 or 1");
 }
 
 void add_seconds(
@@ -753,16 +735,6 @@ void log_step_trace(
        << " mpi_output_bytes_global=" << volume.mpi_output_bytes_global
        << " mpi_call_seconds_local=" << volume.mpi_wait_seconds_local;
   std::cout << line.str() << '\n';
-}
-
-[[nodiscard]] bool domain_diagnostics_enabled()
-{
-  const char* value = std::getenv("DMGMD_DOMAIN_DIAGNOSTICS");
-  if (value == nullptr || value[0] == '\0' || std::strcmp(value, "0") == 0) {
-    return false;
-  }
-  if (std::strcmp(value, "1") == 0) return true;
-  throw std::runtime_error("DMGMD_DOMAIN_DIAGNOSTICS must be 0 or 1");
 }
 
 // Slot of a global ID inside the identity permutation (identity.global_id
@@ -1747,13 +1719,14 @@ void run_domain_segment(
     const HostAtoms& identity,
     NEP& nep,
     DomainState& state,
+    const RuntimeConfig& config,
     MpiRuntime& mpi)
 {
   const EnsembleController controller(
       ensemble, checked_int(identity.counts.global_count, "global_count"),
       base_time_step, mpi.is_root(),
       (ensemble.kind == EnsembleKind::nvt_bdp || ensemble.kind == EnsembleKind::npt_scr)
-          ? parse_ensemble_seed(std::getenv("DMGMD_ENSEMBLE_SEED"))
+          ? config.ensemble_seed
           : kDefaultEnsembleSeed);
   const auto scale_velocity = [&](double factor) {
     const int owned = checked_int(state.owned_count(), "owned_count");
@@ -2423,12 +2396,12 @@ void run_local_domain(
     gpumd_compat::Box box,
     std::unique_ptr<gpumd_compat::NEP> potential,
     const DomainEligibility& eligibility,
+    const RuntimeConfig& config,
     MpiRuntime& mpi)
 {
   using gpumd_compat::NEP;
   validate_runtime_ensembles(program);
-  const auto npt_mode = detail::domain_npt_mode(mpi);
-  detail::validate_ensemble_environment(program, mpi);
+  const auto npt_mode = config.domain_npt;
   if (program_uses_npt(program) && npt_mode == detail::DomainNptMode::off) {
     throw std::runtime_error("run_local_domain rejects NPT ensembles; NPT is M1-only");
   }
@@ -2456,13 +2429,13 @@ void run_local_domain(
   state.d_dep = eligibility.d_dep;
   state.d_coord = eligibility.d_coord;
   state.group_method_count = identity.group_labels.size();
-  state.detailed_logging = detail::domain_diagnostics_enabled();
-  state.timing_enabled = detail::domain_timing_enabled();
-  state.trace_enabled = detail::domain_trace_enabled();
-  state.partition_mode = gpumd_compat::domain_partition_mode();
-  state.schedule = gpumd_compat::domain_schedule();
-  state.overlap_mode = gpumd_compat::domain_overlap_mode();
-  state.overlap_trace = std::getenv("DMGMD_OVERLAP_TRACE") && std::string(std::getenv("DMGMD_OVERLAP_TRACE")) == "1";
+  state.detailed_logging = config.domain_diagnostics;
+  state.timing_enabled = config.domain_timing;
+  state.trace_enabled = config.domain_trace;
+  state.partition_mode = config.partition_mode;
+  state.schedule = config.schedule;
+  state.overlap_mode = config.overlap_mode;
+  state.overlap_trace = config.overlap_trace;
   if (state.partition_mode != gpumd_compat::DomainPartitionMode::off &&
       (state.detailed_logging || state.partition_mode == gpumd_compat::DomainPartitionMode::verify)) {
     potential->domain_partition_sink = [&state](const std::string& message) {
@@ -2472,11 +2445,6 @@ void run_local_domain(
   if (state.trace_enabled && !state.timing_enabled) {
     throw std::runtime_error("DMGMD_DOMAIN_TRACE=1 requires DMGMD_DOMAIN_TIMING=1");
   }
-  mpi.assert_same_fingerprint(
-      state.detailed_logging ? 1 : 0, "domain diagnostics configuration");
-  mpi.assert_same_fingerprint(
-      (state.timing_enabled ? 1 : 0) | (state.trace_enabled ? 2 : 0),
-      "domain timing/trace configuration");
   state.allocation_origin = gpumd_compat::gpu_vector_allocation_count();
   state.device.thermo.resize_reuse(8);
   if (mpi.is_root()) {
@@ -2756,7 +2724,7 @@ void run_local_domain(
         const auto segment_started = std::chrono::steady_clock::now();
         detail::run_domain_segment(
             run_sequence, run->steps, time_step, maximum_distance, *ensemble, velocity_correction,
-            measurements, global_time, global_step, box, identity, nep, state, mpi);
+            measurements, global_time, global_step, box, identity, nep, state, config, mpi);
         const double segment_seconds = std::chrono::duration<double>(
             std::chrono::steady_clock::now() - segment_started).count();
         mpi.log_timing(

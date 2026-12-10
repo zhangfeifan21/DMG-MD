@@ -17,6 +17,7 @@
 #include "dmgmd/ensemble_control.hpp"
 #include "dmgmd/model.hpp"
 #include "dmgmd/mpi_runtime.hpp"
+#include "dmgmd/runtime_config.hpp"
 #include "dmgmd/run_ir.hpp"
 
 #include "gpumd_compat/box.cuh"
@@ -54,23 +55,7 @@ namespace detail {
 using gpumd_compat::Box;
 using gpumd_compat::GPU_Vector;
 
-enum class DomainNptMode { off, rebuild, affine };
-
-// Compare the raw setting before parsing so malformed or mismatched settings
-// cannot send different ranks down different collective paths.
-inline DomainNptMode domain_npt_mode(MpiRuntime& mpi)
-{
-  const char* value = std::getenv("DMGMD_DOMAIN_NPT");
-  const std::string local = value ? std::string("set:") + value : "unset";
-  const std::string root = mpi.broadcast_string(mpi.is_root() ? local : "");
-  if (!mpi.allreduce_all_passed(local == root, "domain NPT mode consistency")) {
-    throw std::runtime_error("DMGMD_DOMAIN_NPT differs between MPI ranks");
-  }
-  if (!value || std::string(value) == "off") return DomainNptMode::off;
-  if (std::string(value) == "rebuild") return DomainNptMode::rebuild;
-  if (std::string(value) == "affine") return DomainNptMode::affine;
-  throw std::invalid_argument("DMGMD_DOMAIN_NPT must be off, rebuild, or affine");
-}
+using dmgmd::DomainNptMode;
 
 inline void check_cuda(cudaError_t status, const char* operation)
 {
@@ -134,59 +119,7 @@ struct ThermoState {
 
 using Measurement = std::variant<DumpThermoCommand, DumpXyzCommand, DumpRestartCommand>;
 
-// New thermostats are validated only with the production default force path.
-// Scan the whole input before any segment can create scientific output.
-inline void validate_ensemble_environment(const RunProgram& program, MpiRuntime& mpi)
-{
-  const bool npt = program_uses_npt(program);
-  const bool stateful = std::any_of(program.commands.begin(), program.commands.end(),
-      [](const Command& command) {
-        const auto* ensemble = std::get_if<EnsembleCommand>(&command.data);
-        return ensemble && (ensemble->kind == EnsembleKind::nvt_nhc ||
-                            ensemble->kind == EnsembleKind::nvt_bdp ||
-                            ensemble->kind == EnsembleKind::npt_scr);
-      });
-  if (!stateful && !npt) return;
-  for (const auto& option : std::array<std::pair<const char*, const char*>, 4>{{
-           {"DMGMD_DOMAIN_PARTITION", "off"}, {"DMGMD_DOMAIN_OVERLAP", "off"},
-           {"DMGMD_DOMAIN_SCHEDULE", "split"}, {"DMGMD_OVERLAP_TRACE", "0"}}}) {
-    const char* value = std::getenv(option.first);
-    if (npt) {
-      const std::string spelling = value ? std::string("set:") + value : "unset";
-      std::uint64_t fingerprint = UINT64_C(1469598103934665603);
-      for (const unsigned char byte : spelling) {
-        fingerprint ^= byte;
-        fingerprint *= UINT64_C(1099511628211);
-      }
-      mpi.assert_same_fingerprint(fingerprint, option.first);
-    }
-    if (value && std::string(value) != option.second) {
-      if (npt) {
-        throw std::runtime_error(std::string("NPT requires ") + option.first + "=" +
-                                 option.second + " (got '" + value + "')");
-      }
-      throw std::runtime_error(std::string("new NVT ensembles require ") +
-                               option.first + "=" + option.second);
-    }
-  }
-  const bool stochastic = std::any_of(program.commands.begin(), program.commands.end(),
-      [](const Command& command) {
-        const auto* ensemble = std::get_if<EnsembleCommand>(&command.data);
-        return ensemble && (ensemble->kind == EnsembleKind::nvt_bdp ||
-                            ensemble->kind == EnsembleKind::npt_scr);
-      });
-  if (stochastic) {
-    const char* value = std::getenv("DMGMD_ENSEMBLE_SEED");
-    // Include presence, so unset differs from explicitly spelling the default.
-    // Compare strings exactly before parsing: "01" differs from "1".
-    const std::string local = value ? std::string("set:") + value : "unset";
-    const std::string root = mpi.broadcast_string(mpi.is_root() ? local : "");
-    if (!mpi.allreduce_all_passed(local == root, "ensemble seed consistency")) {
-      throw std::runtime_error("DMGMD_ENSEMBLE_SEED differs between MPI ranks");
-    }
-    static_cast<void>(parse_ensemble_seed(value));
-  }
-}
+
 
 // One broadcast carries both status and factor. Root catches scalar failures
 // before entering the collective; every rank then takes the same error branch.
@@ -777,6 +710,7 @@ void run_local_domain(
     gpumd_compat::Box box,
     std::unique_ptr<gpumd_compat::NEP> potential,
     const DomainEligibility& eligibility,
+    const RuntimeConfig& config,
     MpiRuntime& mpi);
 
 }  // namespace dmgmd

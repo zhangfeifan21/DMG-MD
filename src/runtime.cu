@@ -674,6 +674,7 @@ void run_segment(
     DeviceAtoms& atoms,
     FullSystemForce& force,
     RuntimeOwnership& ownership,
+    const RuntimeConfig& config,
     MpiRuntime& mpi)
 {
   // Per-step protocol (docs/standards/mpi-runtime.md, replicated-full): integrate the
@@ -688,7 +689,7 @@ void run_segment(
       ensemble, checked_int(atoms.counts.global_count, "global_count"),
       base_time_step, mpi.is_root(),
       (ensemble.kind == EnsembleKind::nvt_bdp || ensemble.kind == EnsembleKind::npt_scr)
-          ? parse_ensemble_seed(std::getenv("DMGMD_ENSEMBLE_SEED"))
+          ? config.ensemble_seed
           : kDefaultEnsembleSeed);
   const auto scale_velocity = [&](double factor) {
     const int owned_count = checked_int(ownership.current().owned_count(), "owned_count");
@@ -841,6 +842,7 @@ void run_replicated_full(
     gpumd_compat::Box box,
     std::unique_ptr<NEP> potential,
     const std::string& potential_filename,
+    const RuntimeConfig& config,
     MpiRuntime& mpi)
 {
   const auto total_started = std::chrono::steady_clock::now();
@@ -928,7 +930,7 @@ void run_replicated_full(
         const auto segment_started = std::chrono::steady_clock::now();
         run_segment(run->steps, time_step, maximum_distance, *ensemble, velocity_correction,
                     measurements, global_time, global_step, box, model.atoms, atoms, *force,
-                    ownership, mpi);
+                    ownership, config, mpi);
         check_cuda(cudaDeviceSynchronize(), "synchronize after timed run segment");
         const double segment_seconds = std::chrono::duration<double>(
             std::chrono::steady_clock::now() - segment_started).count();
@@ -1374,11 +1376,11 @@ void run_replicated(
   mpi.assert_same_fingerprint(
       detail::file_fingerprint(absolute_potential), "potential file");
   validate_runtime_ensembles(program);
-  detail::validate_ensemble_environment(program, mpi);
+  const RuntimeConfig config = load_runtime_config(mpi, program);
   mpi.initialize_device();
   gpumd_compat::Box box = detail::make_box(model.box);
 
-  const auto domain_npt = detail::domain_npt_mode(mpi);
+  const auto domain_npt = config.domain_npt;
   const bool uses_npt = program_uses_npt(program);
   const bool force_replicated_for_npt = uses_npt && domain_npt == detail::DomainNptMode::off;
   if (uses_npt) {
@@ -1407,24 +1409,13 @@ void run_replicated(
   // only after the mode decision (deferred-workspace NEP constructor).
   auto potential = std::make_unique<NEP>(absolute_potential.c_str());
 
-  const auto partition_mode = gpumd_compat::domain_partition_mode();
-  mpi.assert_same_fingerprint(static_cast<int>(partition_mode), "domain partition mode");
-  const auto schedule = gpumd_compat::domain_schedule();
-  mpi.assert_same_fingerprint(static_cast<int>(schedule), "domain force schedule");
+  const auto partition_mode = config.partition_mode;
+  const auto schedule = config.schedule;
   if (mpi.is_root()) std::cout << "DMGMD_SCHEDULE_CONFIG schedule="
     << gpumd_compat::schedule_name(schedule) << " stream=default\n";
-  const auto overlap_mode = gpumd_compat::domain_overlap_mode();
-  mpi.assert_same_fingerprint(static_cast<int>(overlap_mode), "domain overlap mode");
-  if (overlap_mode != gpumd_compat::DomainOverlapMode::off && partition_mode == gpumd_compat::DomainPartitionMode::off)
-    throw std::invalid_argument("DMGMD_DOMAIN_OVERLAP requires DMGMD_DOMAIN_PARTITION=serial or verify");
-  const char* trace_value = std::getenv("DMGMD_OVERLAP_TRACE");
-  const std::string overlap_trace = trace_value ? trace_value : "0";
-  if (overlap_trace != "0" && overlap_trace != "1") throw std::invalid_argument("DMGMD_OVERLAP_TRACE must be 0 or 1");
-  mpi.assert_same_fingerprint(overlap_trace == "1", "overlap trace mode");
-  if (overlap_trace == "1" && overlap_mode == gpumd_compat::DomainOverlapMode::off)
-    throw std::invalid_argument("DMGMD_OVERLAP_TRACE requires overlap mode");
+  const auto overlap_mode = config.overlap_mode;
   if (mpi.is_root()) std::cout << "DMGMD_OVERLAP_CONFIG mode=" << gpumd_compat::overlap_name(overlap_mode)
-    << " trace=" << overlap_trace << " poll_limit=8 stream=default\n";
+    << " trace=" << (config.overlap_trace ? "1" : "0") << " poll_limit=8 stream=default\n";
   DomainEligibility eligibility;
   if (!force_replicated_for_npt) {
     const auto& params = potential->params();
@@ -1480,14 +1471,9 @@ void run_replicated(
   //     reject the run with diagnostic message
   //   - If DMGMD_FORCE_M1_REPLICATED is set, allow replicated-full fallback for testing
   
-  const char* force_replicated_env = std::getenv("DMGMD_FORCE_M1_REPLICATED");
-  const bool force_replicated_for_testing = force_replicated_env && std::string(force_replicated_env) == "1";
-  
+  const bool force_replicated_for_testing = config.force_replicated_for_testing;
   const bool requires_replication =
       mpi.world_size() > 1 && !eligibility.eligible && !force_replicated_for_npt;
-  if (requires_replication) {
-    mpi.assert_same_fingerprint(force_replicated_for_testing, "DMGMD_FORCE_M1_REPLICATED enabled");
-  }
   if (requires_replication && !force_replicated_for_testing) {
     // Multi-GPU ineligible input in production mode → reject
     std::string failure_reason = eligibility.reason;
@@ -1519,14 +1505,14 @@ void run_replicated(
                 << '\n';
     }
     run_local_domain(
-        program, std::move(model), box, std::move(potential), eligibility, mpi);
+        program, std::move(model), box, std::move(potential), eligibility, config, mpi);
     return;
   }
   if (partition_mode != gpumd_compat::DomainPartitionMode::off && mpi.is_root()) {
     std::cout << "DMGMD_PARTITION mode=full reason=m1-fallback ranks=" << mpi.world_size() << '\n';
   }
   detail::run_replicated_full(
-      program, std::move(model), box, std::move(potential), potential_filename, mpi);
+      program, std::move(model), box, std::move(potential), potential_filename, config, mpi);
 }
 
 }  // namespace dmgmd

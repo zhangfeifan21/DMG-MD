@@ -175,6 +175,7 @@ add_library(dmgmd_runtime STATIC
   src/domain_runtime.cu
   src/mpi_runtime.cu
   src/runtime.cu
+  src/runtime_config.cpp
 )
 target_include_directories(dmgmd_runtime PUBLIC
   ${PROJECT_SOURCE_DIR}/include

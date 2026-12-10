@@ -25,6 +25,10 @@ add_executable(dmgmd_domain_partition_tests unit/domain_partition_tests.cpp)
 target_include_directories(dmgmd_domain_partition_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 add_test(NAME dmgmd.domain_partition COMMAND $<TARGET_FILE:dmgmd_domain_partition_tests>)
 
+add_executable(dmgmd_runtime_config_tests unit/runtime_config_tests.cpp)
+target_link_libraries(dmgmd_runtime_config_tests PRIVATE dmgmd_runtime)
+add_test(NAME dmgmd.runtime_config COMMAND $<TARGET_FILE:dmgmd_runtime_config_tests>)
+
 add_executable(dmgmd_domain_neighbor_cuda_tests gpu/domain_neighbor_cuda_tests.cu)
 target_link_libraries(dmgmd_domain_neighbor_cuda_tests PRIVATE gpumd_compat CUDA::cudart)
 target_compile_definitions(dmgmd_domain_neighbor_cuda_tests PRIVATE DMGMD_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
