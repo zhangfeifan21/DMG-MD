@@ -214,7 +214,7 @@ pipeline 各执行 early/late 一次，grid 仍为完整 owned/dependency 范围
 不可用时微架构归因为 INCONCLUSIVE，不据寄存器数或阶段包络推断 cache/occupancy 瓶颈。
 采集、逐步匹配和离线重算入口见[benchmark 工具](../../tests/benchmark/README.md#诊断入口)。
 
-### O6.5 隔离快照重放
+### O6.5 隔离快照重放（已归档至 `archive/overlap-o5-o11-and-b2-b3`，主线源码已移除）
 
 `DMGMD_ENABLE_O65_DIAGNOSTICS=ON` 是独立构建选项，默认为 OFF。仅该构建包含
 `DMGMD_O65_CAPTURE_CALL`、`DMGMD_O65_CAPTURE_ROOT` 和 `dmgmd-o65-replay`。

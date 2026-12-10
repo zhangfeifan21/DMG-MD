@@ -55,7 +55,7 @@ python3 tests/benchmark/paired_timing.py run "$OUT/sample-plan.json" "$OUT/sampl
 
 ## 诊断入口
 
-- 缓存归约用 `run_overlap_o7.py`。按需计算热力学量用 `run_overlap_o8.py`。重叠执行与生产者调度分别见 `run_overlap_o5.py` 和 `run_overlap_o85.py`。先用各程序的 `--help` 核对可选材料、后端、进程数和输出目录。运行时默认行为见[多卡实现导读](../../docs/reference/multi-gpu-implementation.md)。
+- 历史 O5–O11 实验脚本（缓存归约、按需热力学、重叠执行与生产者调度）已归档至 Git tag `archive/overlap-o5-o11-and-b2-b3`。运行时默认行为见[多卡实现导读](../../docs/reference/multi-gpu-implementation.md)。
 - 独立核验 CPU 采样和核绑定。采样作业单独运行，正式对照使用相同的 CPU 和 NUMA 资源。详见 [CPU 采样](../../docs/standards/cpu-sampling.md)与[核绑定](../../docs/standards/cpu-binding.md)。
 - 用 `python3 tests/benchmark/test_benchmark.py` 检查 NVE 驱动的 CPU 逻辑。科学正确性另按[短程基线](../baseline/README.md)、[长程 NVE](../long_nve/README.md)和 [NPT 验收](../npt/README.md)检查。
 

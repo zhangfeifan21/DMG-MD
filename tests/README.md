@@ -20,7 +20,7 @@
 
 [tests/CMakeLists.txt](CMakeLists.txt) 注册常规 CTest 项，产物在 `build/tests/`。你也可以直接执行独立 C++ 或 CUDA 测试程序。Python 驱动负责生成输入、启动 MPI 作业、比较结果和保存证据。部分驱动还会加载编译好的探针库。并行测试用词见[术语表](../GLOSSARY.md)。
 
-O65 回放需要在根 CMake 增加 `-DDMGMD_ENABLE_O65_DIAGNOSTICS=ON`，产物是 `build/dmgmd-o65-replay`。此程序由诊断流程单独调用。
+历史 O5–O11 与 O6.5 重放脚本已归档至 Git tag `archive/overlap-o5-o11-and-b2-b3`，不再在主线构建。
 
 ## 常规构建与 CTest
 

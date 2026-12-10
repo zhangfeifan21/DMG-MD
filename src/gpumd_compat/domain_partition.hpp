@@ -1,4 +1,4 @@
-// DMG-MD O2: selection metadata only; no particle layout or NEP arithmetic.
+// DMG-MD domain-partition selection metadata only; no particle layout or NEP arithmetic.
 #pragma once
 #include <array>
 #include <algorithm>
@@ -108,7 +108,7 @@ struct DomainPartitionKey {
 };
 
 // One compute owns this ticket. Owned-ready and halo-ready are distinct;
-// runtime owns the O3 slot, while this ticket freezes the force generations.
+// runtime owns the halo-exchange lease slot, while this ticket freezes the force generations.
 struct DomainForceTicket {
   std::uint64_t step;
   int call;

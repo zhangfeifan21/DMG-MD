@@ -39,7 +39,7 @@ Origin file: src/force/neighbor.cu
 Purpose: Cell-list construction and the O(N) full (Verlet) neighbor builder
 with skin-based rebuild checks.
 
-DMG-MD B1 adaptation: consume a one-shot force-rebuild flag in the replicated-full/global
+DMG-MD variable-box adaptation: consume a one-shot force-rebuild flag in the replicated-full/global
 path after validated box changes; the flag defaults false and does not affect
 the pinned displacement check or local-domain cache decision.
 

@@ -1532,7 +1532,7 @@ HaloExchangeToken MpiRuntime::begin_p2p_indexed_device_soa(
       if (timing != nullptr) timing->d2h_end_ns = monotonic_ns();
     } else {
       if (timing != nullptr) timing->input_sync_begin_ns = monotonic_ns();
-      // Preserve O2's conservative visibility contract. CUDA-aware is NOT
+      // Preserve the conservative visibility contract. CUDA-aware is NOT
       // stream-aware. Gate remains capability + device p2p numerical self-test.
       check_cuda(cudaDeviceSynchronize(), "synchronize CudaAware p2p input");
       if (timing != nullptr) timing->input_sync_end_ns = monotonic_ns();
@@ -1608,7 +1608,7 @@ HaloExchangeState MpiRuntime::Impl::advance_halo(HaloExchangeToken token, bool w
       }
     } else {
       if (timing != nullptr) timing->output_sync_begin_ns = monotonic_ns();
-      // MPI receive completion, THEN the retained O2 visibility fence. No
+      // MPI receive completion, THEN the retained visibility fence. No
       // assumption about MPI's internal streams or background progress.
       check_cuda(cudaDeviceSynchronize(), "synchronize CudaAware p2p output");
       h.state.receive_gpu_ready = true;
@@ -1644,8 +1644,8 @@ HaloExchangeState MpiRuntime::Impl::advance_halo(HaloExchangeToken token, bool w
   }
   if (h.unpack_queued && !h.state.unpack_complete) {
     if (wait) {
-      // O3 strengthens finish to physical completion before releasing the
-      // lease (O2 only enqueued unpack). No new device-wide synchronization.
+      // Finish enforces physical unpack completion before releasing the
+      // halo lease. No new device-wide synchronization.
       check_cuda(cudaEventSynchronize(h.events[3]), "finish halo unpack");
       h.state.receive_gpu_ready = h.state.unpack_complete = true;
     } else {

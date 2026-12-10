@@ -65,7 +65,7 @@ python3 tests/npt/run_npt_scr.py --candidate "$CANDIDATE" --reference "$GPUMD_RE
 
 短程重复性、种子、路由和负例先通过，保留结果目录。正式运行用 `--mode condition` 选择注册条件。分批调度时，合并前须拒绝重复键。候选记录按 `(profile, condition, seed)` 唯一，参考按 `(profile, seed)` 唯一。同一候选 SHA-256、MPI/UCX/CUDA 指纹、物理 GPU 顺序和 UUID、驱动及 CudaAware 探测状态全部相符时，才复用四 rank 预检结果。各作业保留证明路径和哈希。
 
-GPUMD 用单进程、单段和完整预算。同一初态种子在一个步长配置下只启动一次参考，对应产物供多个候选条件使用。参考按冻结的启动登记串行分配不同 UTC 秒，并记录实际启动时间和 PID。这是隔离措施。已锁定参考的初始化取自 `system_clock` 的纪元计数，内部种子未直接观测。带启动登记的运行使用 `freeze_b3_execution.py` 生成的批次执行冻结以及 `--reference-launch-registry` 指定的登记表。
+GPUMD 用单进程、单段和完整预算。同一初态种子在一个步长配置下只启动一次参考，对应产物供多个候选条件使用。参考按冻结的启动登记串行分配不同 UTC 秒，并记录实际启动时间和 PID。这是隔离措施。已锁定参考的初始化取自 `system_clock` 的纪元计数，内部种子未直接观测。历史 B2/B3 冻结脚本（`freeze_b2.py`、`freeze_b3.py`、`freeze_b3_execution.py`、`replay_b2_golden.py`）已归档至 Git tag `archive/overlap-o5-o11-and-b2-b3`。
 
 候选的 `DMGMD_ENSEMBLE_SEED` 等于该份初始模型的注册种子。延长采样按原初态、原种子完整重跑，并逐字节核对已有前缀。续跑快照或拼接的数据不能用于正式分析。`build_records.py` 根据带哈希的执行证据生成分析输入。分析时用 `DMGMD_ACF_HELPER` 指向冻结的原生程序。Python 的 `O(N×lag)` 实现供小规模检查使用。种子、预算、阈值和 bootstrap 次数在看结果前固定。
 

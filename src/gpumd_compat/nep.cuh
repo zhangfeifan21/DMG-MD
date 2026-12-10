@@ -39,7 +39,7 @@ Origin file: src/force/nep.cuh
 Purpose: NEP class: parameter blocks (ParaMB/ANN/ZBL), expanded-box and
 small-box workspaces, and the public compute interface.
 
-DMG-MD B1 adaptation: expose notification of box changes to the replicated-full/global
+DMG-MD variable-box adaptation: expose notification of box changes to the replicated-full/global
 Neighbor cache; no NEP arithmetic or kernel interface is changed.
 
 Adaptations for this replica are listed at the bottom of this header block.
@@ -193,11 +193,6 @@ public:
   // enough; the potential parameters themselves are never re-parsed.
   void allocate_workspace(const int num_atoms);
 
-#ifdef DMGMD_ENABLE_O65_DIAGNOSTICS
-  // Offline experiment only. Never present in the default production build.
-  void replay_o65(const std::string& snapshot, const std::string& output,
-                  const std::string& target, unsigned seed, int warmup, int iterations);
-#endif
 
   // Read-only views for the local-domain eligibility/radius computation
   // (include/dmgmd/domain_layout.hpp).
@@ -217,7 +212,7 @@ public:
   std::function<void(int /*0=neighbor start, 1=neighbor end,
                             2=NEP start, 3=NEP end*/)>
       domain_timing_marker;
-  // O2 diagnostics are emitted only when the experimental selector is on.
+  // Domain-partition diagnostics are emitted only when the experimental selector is on.
   std::function<void(const std::string&)> domain_partition_sink;
   // Cumulative per-instance counters; no allocations/events on the off path.
   std::uint64_t partition_split_calls = 0, partition_full_calls = 0;
@@ -240,12 +235,6 @@ private:
   std::uint64_t workspace_generation_ = 0;
   bool domain_force_active_ = false;
 
-#ifdef DMGMD_ENABLE_O65_DIAGNOSTICS
-  void capture_o65(Box&, int, const GPU_Vector<int>&, const GPU_Vector<double>&,
-                   const GPU_Vector<double>&, const GPU_Vector<double>&,
-                   const GPU_Vector<double>&, const GPU_Vector<unsigned long long>&,
-                   std::uint64_t, const DomainForceContext&, int);
-#endif
 
   void update_potential(float* parameters, ANN& ann);
 

@@ -142,25 +142,11 @@ def _normalized_run_text(path: Path) -> str:
 
 
 def numeric_thermo_rows(path: Path) -> list[list[float]]:
-    rows: list[list[float]] = []
-    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        fields = line.split()
-        if not fields:
-            continue
-        if len(fields) != 18:
-            if fields[0][0].isdigit() or fields[0][0] in "+-.":
-                raise ValueError(f"{path}:{line_number}: numeric-looking thermo row has {len(fields)} columns")
-            continue
-        try:
-            row = [float(value) for value in fields]
-        except ValueError:
-            if fields[0][0].isdigit() or fields[0][0] in "+-.":
-                raise ValueError(f"{path}:{line_number}: malformed numeric thermo row")
-            continue
-        if not all(math.isfinite(value) for value in row):
-            raise ValueError(f"{path}:{line_number}: non-finite thermo value")
-        rows.append(row)
-    return rows
+    tests_dir = str(Path(__file__).resolve().parents[1])
+    if tests_dir not in sys.path:
+        sys.path.insert(0, tests_dir)
+    from common import read_thermo_rows
+    return read_thermo_rows(path, strict=True)
 
 
 def _volume(row: list[float]) -> float:

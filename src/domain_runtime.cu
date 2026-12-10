@@ -1113,7 +1113,7 @@ void refresh_ghost_positions(DomainState& state, MpiRuntime& mpi, CommunicationV
                              P2pTimingEvents* timing = nullptr)
 {
   const auto halo = begin_ghost_positions(state, mpi, communication, timing);
-  // O3 keeps synchronous scheduling: no computation while halo is in flight.
+  // Synchronous halo refresh: no computation while halo is in flight.
   mpi.finish_halo(halo);
   state.refreshed_epoch = state.mapping_epoch;
   state.halo_layout_generation = state.mapping_epoch;

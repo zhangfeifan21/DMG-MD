@@ -636,10 +636,14 @@ def verify_domain_records(
         raise baseline.BaselineError(f"{label}: unexpected stderr: {execution['stderr'][-2000:]}")
     stdout = execution["stdout"]
 
-    domain = [line for line in stdout.splitlines() if line.startswith("DMGMD_DOMAIN ")]
-    if len(domain) != 1:
+    tests_dir = str(Path(__file__).resolve().parents[1])
+    if tests_dir not in sys.path:
+        sys.path.insert(0, tests_dir)
+    from common import parse_domain_mode
+    try:
+        fields = parse_domain_mode(stdout)
+    except ValueError:
         raise baseline.BaselineError(f"{label}: missing unique DMGMD_DOMAIN record")
-    fields = key_values(domain[0])
     if fields.get("mode") != "m2a":
         raise baseline.BaselineError(
             f"{label}: expected mode=m2a, got {fields.get('mode')!r} "
@@ -647,7 +651,7 @@ def verify_domain_records(
     if fields.get("axis") != "x":
         raise baseline.BaselineError(f"{label}: expected axis=x for the 64 A edge")
     if float(fields["d_dep"]) != case.d_dep or float(fields["d_coord"]) != case.d_coord:
-        raise baseline.BaselineError(f"{label}: unexpected halo depths: {domain[0]}")
+        raise baseline.BaselineError(f"{label}: unexpected halo depths: {fields}")
 
     coverage = [line for line in stdout.splitlines() if line.startswith("DMGMD_CENTER_PARTITION ")]
     if len(coverage) != 1:

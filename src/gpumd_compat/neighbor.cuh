@@ -39,7 +39,7 @@ Origin file: src/force/neighbor.cuh
 Purpose: Cell-list / full-neighbor-list declarations and the ELL row-sorting
 kernel required by the NEP many-body reverse-edge binary search.
 
-DMG-MD B1 adaptation: a one-shot global rebuild notification handles box
+DMG-MD variable-box adaptation: a one-shot global rebuild notification handles box
 changes without altering the pinned neighbor arithmetic or row ordering.
 
 Adaptations for this replica are listed at the bottom of this header block.

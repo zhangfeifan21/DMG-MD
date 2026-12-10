@@ -137,12 +137,12 @@ class RuntimeOwnership {
     }
     if (!box.is_orthogonal) {
       throw std::runtime_error(
-          "M1 spatial slab ownership supports only orthogonal boxes; a "
+          "replicated-full spatial slab ownership supports only orthogonal boxes; a "
           "triclinic lattice must be reported before any decomposition");
     }
     if (box.pbc_x != 1 || box.pbc_y != 1 || box.pbc_z != 1) {
       throw std::runtime_error(
-          "M1 spatial slab ownership requires periodicity in all three "
+          "replicated-full spatial slab ownership requires periodicity in all three "
           "directions; a non-periodic direction is unsupported");
     }
     partition_axis_ = longest_box_axis({box.cpu_h[0], box.cpu_h[1], box.cpu_h[2],
@@ -163,17 +163,17 @@ class RuntimeOwnership {
   {
     if (!box.is_orthogonal || box.pbc_x != 1 || box.pbc_y != 1 || box.pbc_z != 1) {
       throw std::invalid_argument(
-          "M1 ownership box refresh requires an orthogonal fully periodic box");
+          "replicated-full ownership box refresh requires an orthogonal fully periodic box");
     }
     if (box.cpu_h[1] != 0.0 || box.cpu_h[2] != 0.0 || box.cpu_h[3] != 0.0 ||
         box.cpu_h[5] != 0.0 || box.cpu_h[6] != 0.0 || box.cpu_h[7] != 0.0) {
-      throw std::invalid_argument("M1 ownership box refresh rejected nonzero off-diagonal entries");
+      throw std::invalid_argument("replicated-full ownership box refresh rejected nonzero off-diagonal entries");
     }
     std::array<double, 9> candidate_inverse{};
     std::copy(box.cpu_h + 9, box.cpu_h + 18, candidate_inverse.begin());
     for (double value : candidate_inverse) {
       if (!std::isfinite(value)) {
-        throw std::invalid_argument("M1 ownership box refresh rejected a non-finite inverse");
+        throw std::invalid_argument("replicated-full ownership box refresh rejected a non-finite inverse");
       }
     }
     const int candidate_axis = world_size_ > 1
@@ -835,7 +835,7 @@ void run_segment(
 // inputs that do not meet the local-domain eligibility criteria. Behavior is
 // unchanged from the replicated-full milestone; only the NEP construction moved to the
 // dispatcher (parsed exactly once, workspace sized here).
-void run_m1_replicated(
+void run_replicated_full(
     const RunProgram& program,
     Model model,
     gpumd_compat::Box box,
@@ -1326,7 +1326,7 @@ static std::string format_rejection_message(
   msg += "╔════════════════════════════════════════════════════════════════╗\n";
   msg += "║ DMG-MD: Multi-GPU Production Run Rejected                      ║\n";
   msg += "╚════════════════════════════════════════════════════════════════╝\n\n";
-  msg += "This input is not eligible for local domain decomposition (M2a mode)\n";
+  msg += "This input is not eligible for local-domain decomposition\n";
   msg += "in a production multi-GPU run.\n\n";
   msg += "Reason: ";
   msg += failure_reason;
@@ -1338,7 +1338,7 @@ static std::string format_rejection_message(
   }
   msg += "\nTo run this input, use a single GPU:\n\n";
   msg += "    mpirun -n 1 " + quoted_command + "\n\n";
-  msg += "Or enable M1 replicated-full testing mode (not recommended for production):\n\n";
+  msg += "Or enable replicated-full testing mode (not recommended for production):\n\n";
   msg += "    export DMGMD_FORCE_M1_REPLICATED=1\n";
   msg += "    mpirun -n ";
   msg += std::to_string(world_size);
@@ -1378,7 +1378,7 @@ void run_replicated(
 
   const auto domain_npt = detail::domain_npt_mode(mpi);
   const bool uses_npt = program_uses_npt(program);
-  const bool force_m1_for_npt = uses_npt && domain_npt == detail::DomainNptMode::off;
+  const bool force_replicated_for_npt = uses_npt && domain_npt == detail::DomainNptMode::off;
   if (uses_npt) {
     try {
       static_cast<void>(detail::prepare_scaled_box(box, 1.0));
@@ -1391,12 +1391,12 @@ void run_replicated(
   if (mpi.world_size() > 1) {
     if (!box.is_orthogonal) {
       throw std::runtime_error(
-          "M1 spatial slab ownership supports only orthogonal boxes; a "
+          "replicated-full spatial slab ownership supports only orthogonal boxes; a "
           "triclinic lattice must be reported before any decomposition");
     }
     if (box.pbc_x != 1 || box.pbc_y != 1 || box.pbc_z != 1) {
       throw std::runtime_error(
-          "M1 spatial slab ownership requires periodicity in all three "
+          "replicated-full spatial slab ownership requires periodicity in all three "
           "directions; a non-periodic direction is unsupported");
     }
   }
@@ -1424,7 +1424,7 @@ void run_replicated(
   if (mpi.is_root()) std::cout << "DMGMD_OVERLAP_CONFIG mode=" << gpumd_compat::overlap_name(overlap_mode)
     << " trace=" << overlap_trace << " poll_limit=8 stream=default\n";
   DomainEligibility eligibility;
-  if (!force_m1_for_npt) {
+  if (!force_replicated_for_npt) {
     const auto& params = potential->params();
     CutoffSet cutoffs;
     cutoffs.num_types = params.num_types;
@@ -1444,7 +1444,7 @@ void run_replicated(
     }
   }
   if (mpi.is_root()) {
-    if (force_m1_for_npt) {
+    if (force_replicated_for_npt) {
       std::cout << "DMGMD_DOMAIN mode=m1 reason=npt-m1-only ranks="
                 << mpi.world_size() << '\n';
     } else {
@@ -1471,22 +1471,22 @@ void run_replicated(
   }
 
   // D-013: Production multi-GPU routing decision
-  // P=1 (single-GPU): always use replicated-full (M1)
+  // P=1 (single-GPU): always use replicated-full mode
   // P>1 (multi-GPU): 
-  //   - If eligible for local domain (M2a), use it
+  //   - If eligible for local-domain mode, use it
   //   - If ineligible and not in explicit test mode (DMGMD_FORCE_M1_REPLICATED),
   //     reject the run with diagnostic message
-  //   - If DMGMD_FORCE_M1_REPLICATED is set, allow M1 fallback for testing
+  //   - If DMGMD_FORCE_M1_REPLICATED is set, allow replicated-full fallback for testing
   
-  const char* force_m1_test_env = std::getenv("DMGMD_FORCE_M1_REPLICATED");
-  const bool force_m1_for_testing = force_m1_test_env && std::string(force_m1_test_env) == "1";
+  const char* force_replicated_env = std::getenv("DMGMD_FORCE_M1_REPLICATED");
+  const bool force_replicated_for_testing = force_replicated_env && std::string(force_replicated_env) == "1";
   
   const bool requires_replication =
-      mpi.world_size() > 1 && !eligibility.eligible && !force_m1_for_npt;
+      mpi.world_size() > 1 && !eligibility.eligible && !force_replicated_for_npt;
   if (requires_replication) {
-    mpi.assert_same_fingerprint(force_m1_for_testing, "DMGMD_FORCE_M1_REPLICATED enabled");
+    mpi.assert_same_fingerprint(force_replicated_for_testing, "DMGMD_FORCE_M1_REPLICATED enabled");
   }
-  if (requires_replication && !force_m1_for_testing) {
+  if (requires_replication && !force_replicated_for_testing) {
     // Multi-GPU ineligible input in production mode → reject
     std::string failure_reason = eligibility.reason;
     std::string failure_detail;
@@ -1510,7 +1510,7 @@ void run_replicated(
     mpi.abort(EXIT_FAILURE);
   }
 
-  if (eligibility.eligible && !force_m1_for_npt) {
+  if (eligibility.eligible && !force_replicated_for_npt) {
     if (uses_npt && mpi.is_root()) {
       std::cout << "DMGMD_DOMAIN_NPT mode="
                 << (domain_npt == detail::DomainNptMode::rebuild ? "rebuild" : "affine")
@@ -1523,7 +1523,7 @@ void run_replicated(
   if (partition_mode != gpumd_compat::DomainPartitionMode::off && mpi.is_root()) {
     std::cout << "DMGMD_PARTITION mode=full reason=m1-fallback ranks=" << mpi.world_size() << '\n';
   }
-  detail::run_m1_replicated(
+  detail::run_replicated_full(
       program, std::move(model), box, std::move(potential), potential_filename, mpi);
 }
 

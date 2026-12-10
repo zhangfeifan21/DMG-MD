@@ -69,7 +69,11 @@ def run_pair(args, root, name, model, run, counts, ranks, backend, mode='off', t
                      if line.startswith('O8_MPI ')]
         if {int(row['rank']) for row in witnesses} != set(range(ranks)):
             raise ValueError('missing independent PMPI witnesses: '+str(work))
-        local_domain = 'DMGMD_DOMAIN mode=m2a ' in output['stdout']
+        tests_dir = str(Path(__file__).resolve().parents[1])
+        if tests_dir not in sys.path:
+            sys.path.insert(0, tests_dir)
+        from common import parse_domain_records
+        local_domain = any(rec.get('mode') == 'm2a' for rec in parse_domain_records(output['stdout']))
         expected = sum(counts) if version == 'after' and local_domain else expected_steps
         if any(int(row['thermo_sums']) != expected for row in witnesses):
             raise ValueError('thermo sum count differs: '+str(work)+' '+str(witnesses))

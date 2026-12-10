@@ -112,7 +112,7 @@ struct HaloExchangeToken {
   std::uint64_t generation = 0;
 };
 
-// Optional O4 observations on CLOCK_MONOTONIC, never transport timestamps.
+// Optional overlap trace observations on CLOCK_MONOTONIC, never transport timestamps.
 struct HaloTrace {
   std::uint64_t pack_ready_ns = 0, post_begin_ns = 0, post_end_ns = 0;
   std::uint64_t sends_observed_ns = 0, receives_observed_ns = 0, unpack_done_ns = 0;
@@ -353,7 +353,7 @@ class MpiRuntime {
       CommunicationVolume& volume,
       P2pTimingEvents* timing = nullptr) const;
 
-  // O3: begin completes pack/send-source readiness and posts four requests;
+  // Halo lifecycle: begin completes pack/send-source readiness and posts four requests;
   // progress tests each MPI direction group and advances H2D/unpack readiness;
   // finish waits for all requests and physical unpack completion, idempotently.
   // No overlap scheduling is enabled. Keep values, index/slot arrays, volume

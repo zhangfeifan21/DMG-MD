@@ -135,7 +135,7 @@ struct PartitionSnapshot {
   }
 };
 
-// O8.5 early produces rows/PE/Fp/sums only. Compare against a full descriptor
+// Producer-early stage produces rows/PE/Fp/sums only. Compare against a full descriptor
 // snapshot taken BEFORE force/ZBL (ZBL also adds PE). All other outputs must
 // retain their cleared/poisoned values, including E\I and ghost slots.
 inline void verify_partition_producers(const PartitionSnapshot& want, const NEP_Data& d,

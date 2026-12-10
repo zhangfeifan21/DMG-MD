@@ -86,35 +86,19 @@ add_library(dmgmd_domain_npt_pmpi SHARED npt/domain_npt_pmpi.cpp)
 target_link_libraries(dmgmd_domain_npt_pmpi PRIVATE MPI::MPI_CXX)
 add_test(NAME dmgmd.three_material_scr_pilot
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_three_material_scr_pilot.py)
-add_test(NAME dmgmd.domain_npt_geometry_oracle
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_domain_geometry_oracle.py)
-add_test(NAME dmgmd.domain_npt_rounding_cell_oracle
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_domain_rounding_cell_oracle.py)
-add_test(NAME dmgmd.domain_npt_runner
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_domain_npt_runner.py)
-add_test(NAME dmgmd.domain_npt_contracts_runner
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_domain_npt_contracts_runner.py)
-add_test(NAME dmgmd.domain_npt_migration_runner
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_domain_npt_migration.py)
-add_test(NAME dmgmd.domain_npt_affine_cache_runner
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_domain_affine_cache_runner.py)
-add_test(NAME dmgmd.domain_npt_statistics
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_domain_statistics.py)
-add_test(NAME dmgmd.domain_npt_statistics_integration
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_domain_statistics_integration.py)
-add_test(NAME dmgmd.domain_npt_statistics_proofs
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_domain_statistics_proofs.py)
-add_test(NAME dmgmd.domain_npt_statistics_batch
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_domain_statistics_batch.py)
-add_test(NAME dmgmd.domain_npt_pressure_oracle
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_domain_pressure_oracle.py)
+add_test(NAME dmgmd.domain_npt_runners
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_domain_npt_runners.py)
+add_test(NAME dmgmd.domain_npt_analysis
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/npt/test_domain_npt_analysis.py)
+add_test(NAME dmgmd.common_harness
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/common/test_dmgmd_harness.py)
 add_executable(dmgmd_box_control_host_tests unit/box_control_host_tests.cu)
 target_link_libraries(dmgmd_box_control_host_tests PRIVATE dmgmd_runtime)
 add_test(NAME dmgmd.box_control_host COMMAND $<TARGET_FILE:dmgmd_box_control_host_tests>)
-add_executable(dmgmd_m2a_npt_guard_tests unit/m2a_npt_guard_tests.cu)
-target_include_directories(dmgmd_m2a_npt_guard_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(dmgmd_m2a_npt_guard_tests PRIVATE dmgmd_runtime)
-add_test(NAME dmgmd.m2a_npt_guard COMMAND $<TARGET_FILE:dmgmd_m2a_npt_guard_tests>)
+add_executable(dmgmd_local_domain_npt_guard_tests unit/local_domain_npt_guard_tests.cu)
+target_include_directories(dmgmd_local_domain_npt_guard_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(dmgmd_local_domain_npt_guard_tests PRIVATE dmgmd_runtime)
+add_test(NAME dmgmd.local_domain_npt_guard COMMAND $<TARGET_FILE:dmgmd_local_domain_npt_guard_tests>)
 add_executable(dmgmd_nhc_fixture thermostats/nhc_fixture.cpp)
 target_link_libraries(dmgmd_nhc_fixture PRIVATE dmgmd_ensemble_control)
 add_test(NAME dmgmd.nhc_fixture
@@ -159,22 +143,6 @@ add_test(
 
 add_test(NAME dmgmd.cpu_binding
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/benchmark/test_cpu_binding.py)
-add_test(NAME dmgmd.overlap_o5_analysis
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/benchmark/test_overlap_o5.py)
-add_test(NAME dmgmd.overlap_o6_analysis
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/benchmark/test_overlap_o6.py)
-add_test(NAME dmgmd.overlap_o65_analysis
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/benchmark/test_overlap_o65.py)
-add_test(NAME dmgmd.overlap_o7_analysis
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/benchmark/test_overlap_o7.py)
-add_test(NAME dmgmd.overlap_o8_analysis
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/benchmark/test_overlap_o8.py)
-add_test(NAME dmgmd.overlap_o85_analysis
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/benchmark/test_overlap_o85.py)
-add_test(NAME dmgmd.overlap_o86_analysis
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/benchmark/test_overlap_o86.py)
-add_test(NAME dmgmd.overlap_o9_analysis
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/benchmark/test_overlap_o9.py)
 
 add_test(
   NAME dmgmd.lammps_reference

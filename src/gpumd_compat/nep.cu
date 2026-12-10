@@ -68,11 +68,6 @@ compute_*_box orchestrations are unchanged.
 #include <cstddef>
 #include <string>
 #include <vector>
-#ifdef DMGMD_ENABLE_O65_DIAGNOSTICS
-#include <filesystem>
-#include <random>
-#include <iomanip>
-#endif
 
 namespace gpumd_compat {
 
@@ -718,9 +713,6 @@ static __global__ void find_descriptor(
 // Radial contribution to per-atom force/virial; reads Fp of both the
 // center and each neighbor (reference nep.cu:661).
 
-#ifdef DMGMD_ENABLE_O65_DIAGNOSTICS
-template<bool Compact = false>
-#endif
 static __global__ void find_force_radial(
   NEP::ParaMB paramb,
   NEP::ANN annmb,
@@ -741,20 +733,9 @@ static __global__ void find_force_radial(
   double* g_fz,
   double* g_virial,
   const int* selection = nullptr,
-  const bool complement = false
-#ifdef DMGMD_ENABLE_O65_DIAGNOSTICS
-  , const int* centers = nullptr, const int center_count = 0
-#endif
-  )
+  const bool complement = false)
 {
   int n1 = blockIdx.x * blockDim.x + threadIdx.x + N1;
-#ifdef DMGMD_ENABLE_O65_DIAGNOSTICS
-  if constexpr (Compact) {
-    const int index = n1 - N1;
-    if (index >= center_count) return;
-    n1 = centers[index];
-  }
-#endif
   if (n1 < N2 && selection && ((selection[n1] != 0) == complement)) return;
   if (n1 < N2) {
     int t1 = g_type[n1];
@@ -852,9 +833,6 @@ static __global__ void find_force_radial(
 // edge of centers in [N1,N2) using Fp and sum_fxyz of the center; consumed
 // by the many-body gather (reference nep.cu:774).
 
-#ifdef DMGMD_ENABLE_O65_DIAGNOSTICS
-template<bool Compact = false>
-#endif
 static __global__ void find_partial_force_angular(
   NEP::ParaMB paramb,
   NEP::ANN annmb,
@@ -874,20 +852,9 @@ static __global__ void find_partial_force_angular(
   float* g_f12y,
   float* g_f12z,
   const int* selection = nullptr,
-  const bool complement = false
-#ifdef DMGMD_ENABLE_O65_DIAGNOSTICS
-  , const int* centers = nullptr, const int center_count = 0
-#endif
-  )
+  const bool complement = false)
 {
   int n1 = blockIdx.x * blockDim.x + threadIdx.x + N1;
-#ifdef DMGMD_ENABLE_O65_DIAGNOSTICS
-  if constexpr (Compact) {
-    const int index = n1 - N1;
-    if (index >= center_count) return;
-    n1 = centers[index];
-  }
-#endif
   if (n1 < N2 && selection && ((selection[n1] != 0) == complement)) return;
   if (n1 < N2) {
 
@@ -1259,10 +1226,6 @@ void NEP::compute_large_box(
 // Rows are sorted by global ID and the many-body reverse-edge search uses
 // the same key. Empty center ranges are short-circuited before launch.
 
-#ifdef DMGMD_ENABLE_O65_DIAGNOSTICS
-#include "nep_o65.inc"
-#endif
-
 void NEP::compute_domain(
   Box& box,
   const int num_atoms,
@@ -1567,7 +1530,7 @@ void NEP::compute_domain(
   double classify_seconds = 0.0;
   if (split) {
     if (context.step == 0 || (!overlap && context.halo_ready_step != context.step))
-      throw std::logic_error("O2 split requires this step's completed halo");
+      throw std::logic_error("domain partition split requires this step's completed halo");
     DomainPartitionKey key;
     key.layout = layout_epoch; key.neighbor = neighbor.domain_generation();
     key.storage = workspace_generation_; key.owned = N2; key.dependency = ND2; key.local = N;
@@ -1762,12 +1725,6 @@ void NEP::compute_domain(
     if (verify) verify_partition_products(*oracle, nep_data, potential_per_atom, force_per_atom,
       virial_per_atom, N, ND2, N2);
   }
-#ifdef DMGMD_ENABLE_O65_DIAGNOSTICS
-  const char* snapshot_call = std::getenv("DMGMD_O65_CAPTURE_CALL");
-  if (snapshot_call && context.ordinary && call_index == std::stoi(snapshot_call))
-    capture_o65(box, N, type, position_per_atom, potential_per_atom, force_per_atom,
-                virial_per_atom, global_id, layout_epoch, context, call_index);
-#endif
   if (requested) {
     if (split) ++partition_split_calls;
     else ++partition_full_calls;

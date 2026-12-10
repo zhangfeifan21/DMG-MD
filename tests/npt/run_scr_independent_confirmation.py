@@ -163,17 +163,11 @@ def update_ledger(path: Path, key: str, updates: dict[str, Any], *, expected: st
 
 
 def numeric_thermo_rows(path: Path) -> int:
-    count = 0
-    for line in path.read_text(errors="replace").splitlines():
-        fields = line.split()
-        if len(fields) != 18:
-            continue
-        try:
-            [float(value) for value in fields]
-        except ValueError:
-            continue
-        count += 1
-    return count
+    tests_dir = str(Path(__file__).resolve().parents[1])
+    if tests_dir not in sys.path:
+        sys.path.insert(0, tests_dir)
+    from common import count_thermo_rows
+    return count_thermo_rows(path)
 
 
 def validate_or_initialize_reference_registry(path: Path, freeze: dict[str, Any],

@@ -1,4 +1,4 @@
-// DMG-MD O2 graph classification. Does not read positions or change Verlet rows.
+// DMG-MD domain-partition graph classification. Does not read positions or change Verlet rows.
 #pragma once
 #include "domain_partition.hpp"
 #include "gpu_vector.cuh"

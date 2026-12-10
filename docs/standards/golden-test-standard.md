@@ -43,7 +43,7 @@ Golden 是参考程序在固定输入上生成的输出。短程比较需要先�
 | `dmgmd.domain_neighbor_cuda` | CUDA 容器、非零 center offset、分类 oracle、key 失效与非法 row/token/反边拒绝 |
 | `dmgmd.npt_manifest` / `dmgmd.npt_statistics` / `dmgmd.npt_paired_confirmation_math` / `dmgmd.npt_paired_confirmation_integration` | 全量复制 NPT 注册、统计分析与独立确认 |
 | `dmgmd.pressure_oracle_cpu` / `dmgmd.pressure_writer` | 主机压力 oracle、应力输出列序与单位 |
-| `dmgmd.box_control` / `dmgmd.owned_box_control` / `dmgmd.box_control_host` / `dmgmd.m2a_npt_guard` | 盒缩放、owned 原子写入限制、主机几何与局部 NPT 守卫 |
+| `dmgmd.box_control` / `dmgmd.owned_box_control` / `dmgmd.box_control_host` / `dmgmd.local_domain_npt_guard` | 盒缩放、owned 原子写入限制、主机几何与局部 NPT 守卫 |
 | `dmgmd.domain_npt_geometry_oracle` / `dmgmd.domain_npt_rounding_cell_oracle` / `dmgmd.domain_npt_pressure_oracle` | 局部 NPT 几何、舍入边界和压力 oracle |
 | `dmgmd.domain_npt_runner` / `dmgmd.domain_npt_contracts_runner` / `dmgmd.domain_npt_migration_runner` / `dmgmd.domain_npt_affine_cache_runner` | 局部 NPT 驱动器的输入、合同、迁移和形变缓存检查 |
 | `dmgmd.domain_npt_statistics` / `dmgmd.domain_npt_statistics_integration` / `dmgmd.domain_npt_statistics_proofs` / `dmgmd.domain_npt_statistics_batch` | 局部 NPT 统计、证据约束与批量作业驱动 |
@@ -51,12 +51,10 @@ Golden 是参考程序在固定输入上生成的输出。短程比较需要先�
 | `dmgmd.benchmark_analysis` | 三引擎日志、统计、报告/超时与实验配置 |
 | `dmgmd.cpu_sampling` | 原始计数、窗口、身份/容量/缺失与采样生命周期 |
 | `dmgmd.cpu_binding` | 每 rank K 核、NUMA/rankfile 策略、绑定审计与拒绝路径 |
-| `dmgmd.overlap_o5_analysis` | 正式矩阵、历史归因、采用验证与封存一致性 |
-| `dmgmd.overlap_o6_analysis` / `dmgmd.overlap_o65_analysis` / `dmgmd.overlap_o7_analysis` / `dmgmd.overlap_o8_analysis` | 稳态成本、快照重放、缓存判定与按需 thermo 的证据/统计合同 |
-| `dmgmd.overlap_o85_analysis` / `dmgmd.overlap_o86_analysis` / `dmgmd.overlap_o9_analysis` | producer 调度、紧凑/几何调度与 O9 独立确认的矩阵/证据合同 |
+| `dmgmd.domain_npt_runners` / `dmgmd.domain_npt_analysis` / `dmgmd.common_harness` | 局部 NPT 运行器、几何/压强 oracle、统计与共享 Python harness 单测（原 O5–O11 实验脚本已归档至 Git tag `archive/overlap-o5-o11-and-b2-b3`） |
 | `dmgmd.lammps_reference` | 等价势格式、单位、物理量比较器 |
 
-O11 的契约测试 `tests/benchmark/test_overlap_o11.py` 目前未注册到 CTest（单独运行 3/3
+历史 O5–O11 实验及 O11 契约测试已归档至 Git tag `archive/overlap-o5-o11-and-b2-b3`（原单独运行 3/3
 通过），是否纳入待测试矩阵变更审批。
 
 ### O2/O3 额外门槛
