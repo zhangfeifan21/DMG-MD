@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 MODEL = ('2\nLattice="16 0 0 0 16 0 0 0 16" Properties=species:S:1:pos:R:3\n'
          'Cu 0 0 0\nNi 2 0 0\n')
-EAM = "eam/alloy 2 Cu Ni\ncomment\ncomment\n2 Cu Ni\n"
+EAM = 'eam/alloy 2 Cu Ni\ncomment\ncomment\n2 Cu Ni\n2 1.0 2 1.0 2.0\n29 63.546 3.615 fcc\n0.0 0.0\n0.0 0.0\n28 58.693 3.520 fcc\n0.0 0.0\n0.0 0.0\n0.0 0.0\n0.0 0.0\n0.0 0.0\n'
 LJ = "lj 2 Ni Cu\n0.01 2.5 6.0\n0.015 2.6 6.0\n0.015 2.6 6.0\n0.02 2.7 6.0\n"
 NEP = "nep4 2 Cu Ni\n"
 
@@ -35,10 +35,9 @@ def check(candidate, name, header, command, message, location, model=MODEL):
 def main():
     candidate = Path(sys.argv[1]).resolve()
     decl = "potential force.txt"
-    for option, resolved in (("", 400), (" 1", 1), (" 1024", 1024)):
-        check(candidate, f"eam-{resolved}", EAM, decl+option,
-              f"recognized eam/alloy potential (max_neighbor={resolved}); force evaluation is not implemented",
-              "force.txt:1")
+    check(candidate, "eam-missing-grid", "eam/alloy 2 Cu Ni\ncomment\ncomment\n2 Cu Ni\n", decl, "missing eam/alloy setfl grid", "force.txt:5")
+    check(candidate, "eam-bad-grid", "eam/alloy 2 Cu Ni\ncomment\ncomment\n2 Cu Ni\n1 0.1 2 0.1 2.0\n", decl, "invalid eam/alloy setfl grid", "force.txt:5")
+    check(candidate, "eam-truncated-table", "eam/alloy 1 Cu\ncomment\ncomment\n1 Cu\n2 0.1 2 0.1 2.0\n29 63.546 3.615 fcc\n0.0\n", decl, "truncated eam/alloy setfl table", "force.txt:8")
     check(candidate, "lj-missing-row", "lj 2 Ni Cu\n0.01 2.5 6.0\n", decl, "missing lj pair parameters", "force.txt:3")
     check(candidate, "lj-bad-columns", "lj 1 Cu\n0.01 2.5\n", decl, "require 3 values", "force.txt:2")
     check(candidate, "lj-bad-cutoff", "lj 1 Cu\n0.01 2.5 0.0\n", decl, "cutoff > 0", "force.txt:2")

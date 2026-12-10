@@ -310,6 +310,53 @@ PotentialMetadata load_potential_metadata(const std::string& filename, std::opti
         !std::equal(metadata.symbols.begin(), metadata.symbols.end(), elements.begin() + 1)) {
       fail(filename, 4, line, "setfl element count and order must match the potential header");
     }
+    std::string grid_line;
+    if (!std::getline(input, grid_line)) {
+      fail(filename, 5, {}, "missing eam/alloy setfl grid declaration on line 5");
+    }
+    const auto grid = whitespace_tokens(grid_line);
+    if (grid.size() < 5) {
+      fail(filename, 5, grid_line, "eam/alloy setfl grid line requires 5 values (nrho drho nr dr rc)");
+    }
+    const int nrho = parse_int(grid[0], filename, 5, grid_line, "setfl nrho");
+    const double drho = parse_real(grid[1], filename, 5, grid_line, "setfl drho");
+    const int nr = parse_int(grid[2], filename, 5, grid_line, "setfl nr");
+    const double dr = parse_real(grid[3], filename, 5, grid_line, "setfl dr");
+    const double rc = parse_real(grid[4], filename, 5, grid_line, "setfl rc");
+    if (nrho < 2 || nr < 2 || drho <= 0.0 || dr <= 0.0 || rc <= 0.0) {
+      fail(filename, 5, grid_line, "invalid eam/alloy setfl grid parameters (require nrho>=2, nr>=2, drho>0, dr>0, rc>0)");
+    }
+    std::size_t line_no = 5;
+    auto read_table = [&](int expected, const std::string& section_name) {
+      int count = 0;
+      std::string tline;
+      while (count < expected && std::getline(input, tline)) {
+        ++line_no;
+        const auto toks = whitespace_tokens(tline);
+        for (const auto& tok : toks) {
+          if (count >= expected) break;
+          static_cast<void>(parse_real(tok, filename, line_no, tline, section_name.c_str()));
+          ++count;
+        }
+      }
+      if (count < expected) {
+        fail(filename, line_no + 1, {}, "truncated eam/alloy setfl table in " + section_name);
+      }
+    };
+    for (int i = 0; i < type_count; ++i) {
+      std::string elem_hdr;
+      if (!std::getline(input, elem_hdr)) {
+        fail(filename, line_no + 1, {}, "missing eam/alloy setfl element block for " + metadata.symbols[i]);
+      }
+      ++line_no;
+      read_table(nrho, "F(rho) for " + metadata.symbols[i]);
+      read_table(nr, "rho(r) for " + metadata.symbols[i]);
+    }
+    for (int i = 0; i < type_count; ++i) {
+      for (int j = 0; j <= i; ++j) {
+        read_table(nr, "r*phi(r) for " + metadata.symbols[i] + "-" + metadata.symbols[j]);
+      }
+    }
   } else if (max_neighbor) {
     fail(filename, 1, line, "max_neighbor is only supported for eam/alloy, not '" + version + "'");
   }

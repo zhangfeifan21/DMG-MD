@@ -12,6 +12,7 @@
 // src/domain_runtime.cu. run_replicated() is the mode dispatcher
 // (docs/standards/mpi-runtime.md).
 #include "owned_atom_ops.cuh"
+#include "gpumd_compat/eam_alloy.cuh"
 #include "gpumd_compat/lj.cuh"
 #include "runtime_internal.hpp"
 #include "dmgmd/box_control.hpp"
@@ -763,6 +764,8 @@ void run_replicated_full(
     nep_pot->allocate_workspace(local);
   } else if (auto* lj_pot = dynamic_cast<gpumd_compat::LJ*>(potential.get())) {
     lj_pot->allocate_workspace(local);
+  } else if (auto* eam_pot = dynamic_cast<gpumd_compat::EAMAlloy*>(potential.get())) {
+    eam_pot->allocate_workspace(local);
   }
   potential->N1 = 0;
   potential->N2 = local;
@@ -1244,6 +1247,7 @@ void run_replicated(
     const std::string& executable,
     MpiRuntime& mpi)
 {
+  using gpumd_compat::EAMAlloy;
   using gpumd_compat::LJ;
   using gpumd_compat::NEP;
   // Mode dispatcher (docs/standards/mpi-runtime.md): the
@@ -1295,24 +1299,31 @@ void run_replicated(
 
   // Single-GPU classical pair/many-body potentials without local-domain
   // kernels reject multi-GPU production runs before the first step.
-  if (potential_metadata.version == "lj") {
+  if (potential_metadata.version == "lj" || potential_metadata.version == "eam/alloy") {
     if (mpi.world_size() > 1) {
       if (mpi.is_root()) {
         std::cerr << format_rejection_message(
             "single-gpu-only-potential",
-            "potential type 'lj' is supported only on a single GPU (no local-domain multi-GPU kernel)",
+            "potential type '" + potential_metadata.version +
+            "' is supported only on a single GPU (no local-domain multi-GPU kernel)",
             mpi.world_size(), executable) << std::flush;
       }
       mpi.barrier();
       mpi.abort(EXIT_FAILURE);
     }
-    auto lj_potential = std::make_unique<LJ>(absolute_potential.c_str());
+    std::unique_ptr<gpumd_compat::Potential> classical_potential;
+    if (potential_metadata.version == "lj") {
+      classical_potential = std::make_unique<LJ>(absolute_potential.c_str());
+    } else {
+      classical_potential = std::make_unique<EAMAlloy>(
+          absolute_potential.c_str(), potential_metadata.max_neighbor.value_or(400));
+    }
     if (mpi.is_root()) {
       std::cout << "DMGMD_DOMAIN mode=replicated-full reason=single-gpu-potential ranks=1\n"
                 << std::flush;
     }
     detail::run_replicated_full(
-        program, std::move(model), box, std::move(lj_potential), potential_filename, config, mpi);
+        program, std::move(model), box, std::move(classical_potential), potential_filename, config, mpi);
     return;
   }
 

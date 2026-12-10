@@ -90,14 +90,6 @@ int main(int argc, char** argv)
       const dmgmd::PotentialMetadata potential =
           dmgmd::load_potential_metadata(declaration->filename, declaration->max_neighbor);
       dmgmd::Model model = dmgmd::parse_model_file("model.xyz", potential);
-      if (potential.version == "eam/alloy") {
-        std::string message = "recognized " + potential.version + " potential";
-        if (potential.max_neighbor) {
-          message += " (max_neighbor=" + std::to_string(*potential.max_neighbor) + ")";
-        }
-        throw dmgmd::InputError({declaration->filename, 1, {}},
-            message + "; force evaluation is not implemented in this build");
-      }
       dmgmd::run_replicated(
           program, std::move(model), potential, declaration->filename, argv[0], mpi);
       return EXIT_SUCCESS;

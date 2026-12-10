@@ -1,4 +1,14 @@
 eam/alloy 2 O H
 Header-only parser fixture
-The force table is outside this test.
+Minimal valid setfl body for parser unit test.
 2 O H
+2 1.0 2 1.0 2.0
+8 15.999 3.0 fcc
+0.0 0.0
+0.0 0.0
+1 1.008 3.0 fcc
+0.0 0.0
+0.0 0.0
+0.0 0.0
+0.0 0.0
+0.0 0.0
