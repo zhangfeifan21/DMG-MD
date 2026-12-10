@@ -1,24 +1,28 @@
 # DMG-MD 当前状态
 
-## 当前能力与限制
+更新日期：2026-12-10 · V1.0 尚未发布，当前处于功能封板前的最后冲刺阶段。[V1.0 冲刺路线](../plans/dmg-md-v1.0-progress.md) · [工单索引](../../.scratch/v1-release-implementation/spec.md)
 
-V1.0 尚未发布。当前实现包含 NEP 局部域分解和实验局部 NPT。含 NPT 的作业默认使用全量复制，局部 `affine` 或 `rebuild` 需要显式开启。多卡命令和进程数本身，不能证明各卡只计算局部原子的力。[如何检查日志](../reference/multi-gpu-implementation.md#怎样判断一次作业是否真正分了区)
+## 当前能力与边界
 
-生产分派、三材料 NPT 的正式性能矩阵和完整 V1.0 发布仍待完成。首版逐项报告同卡数普通 GPUMD、同卡数 LAMMPS/KOKKOS/NEP 和固定单卡 GPUMD-WPE，并列出 DMG-MD 自身强扩展。科学验收独立判定，性能报告如实记录结果。长短程现共用普通 GPUMD 5.9.1。单卡 100 步 smoke 的 7 个用例均通过，四卡 nightly 和发布规模回归由后续工单执行。[校准与重放](validation/baseline-results.md#l20-smoke-20261127) NVE 计时可直接使用站点安装的引擎。[L20 已测版本](../standards/cross-engine-reference.md#benchmark-engines) · [对标矩阵与可比条件](performance/npt-benchmarks.md#performance-matrix) · [后续任务](../plans/dmg-md-v1.0-progress.md)
+- **已具备能力**：
+  - NEP4、NEP4-ZBL 的单卡与单节点多卡局部域分解（NVE、NVT Berendsen/NHC/BDP、显式局部 NPT Berendsen/SCR）。
+  - 生产多卡资格检查、显式局部变盒与跨 1/2/4 卡重启（重启速度换算已于 `52c56e4` 对齐 GPUMD 5.9.1）。
+  - 统一势输入/诊断框架（C0/C1）与正式 CLI、版本及 GPU/MPI 探针（D1）。
+- **待合入的 V1.0 功能**：
+  - 单卡 LJ（工单 01）、单卡 EAM/alloy（工单 02）。
+  - 多卡 NPT 默认局部策略合入（工单 03；当前未设置 `DMGMD_DOMAIN_NPT` 时默认仍为全量复制）。
 
-2026-11-27，工单 01 已交付百万原子碳、水和铜的共同起点。三种材料均通过独立留出帧的四引擎静态终验及新目录短程重放，这些快照用于百万原子运行核验与性能。2026-12-09，按方案 C 第二版，碳、铜代表盒的 SCR 三个均值在全部 8 个候选配置通过。水的单卡和四卡均温、均压通过，平均体积精度与其余配置覆盖待补。[三材料判定](validation/npt-validation.md#scr-three-material-20261209)[输入与校验方法](../../tests/npt/public_inputs/README.md) · [终验结果](validation/npt-validation.md#public-inputs-20261127)
+## 已确认的验证基线
 
-2026-11-27，工单 03 完成显式局部 NPT 的双卡和四卡验收。过窄初始盒在首份科学输出前退出，积分中收缩失格时保留最后有效步。1、2、4 卡间六种方向的重启目标通过 64/64 个。[验证结果与复跑入口](validation/domain-npt-validation.md#local-box-restart-20261127)
+| 项目 | 当前结论 | 证据位置 |
+| --- | --- | --- |
+| 数值参考 | 长短程统一锁定普通 GPUMD 5.9.1（`11ba6fb`），单卡 100 步 smoke 7/7 通过 | [基线记录](validation/baseline-results.md#l20-smoke-20261127) |
+| 重启速度修复 | 单卡重启文件与 GPUMD 字节一致，单卡到四卡续算通过漂移上限；CTest、golden 通过 | [重启验证](validation/baseline-results.md#l20-restart-velocity-20261210) |
+| 三材料冻结输入 | 公开碳、水、FCC 铜百万原子起点完成四引擎静态终验与短程重放 | [输入说明](../../tests/npt/public_inputs/README.md) · [终验](validation/npt-validation.md#public-inputs-20261127) |
+| 显式局部 NPT 回归 | 双卡、四卡变盒、失格退出与 1/2/4 卡六方向重启 64/64 通过 | [局部 NPT 回归](validation/domain-npt-validation.md#local-box-restart-20261127) |
+| 三材料 SCR 科学验收（已收口） | 碳、铜代表盒 24/24 项均值等效全部通过；水已测均温/均压通过、平均体积偏差小但有限样本下置信区间未收紧，记为已知限制不再追加长链 | [三材料判定](validation/npt-validation.md#scr-three-material-20261209) |
+| 外部引擎先导 | 普通 GPUMD、LAMMPS/KOKKOS/NEP、GPUMD-WPE 的 NPT 先导与 32 步 NVE 一致性核验完成 | [NPT 对标](performance/npt-benchmarks.md) |
 
-<a id="l20-v1-audit-20261120"></a>
-## 2026-11-20 单节点核查
+## 下一步
 
-代码基线为 `0e8360f`。当日工作树另含 GPUMD 5.9.1 短程 golden 和 17 位有效数字的 restart 输出修改。下表各结论只覆盖对应构建、体系和配置。
-
-| 检查 | 已验证的范围 |
-| --- | --- |
-| 单节点 4 × NVIDIA L20 回归 | CTest 44/44；普通 GPUMD 与 DMG-MD 短程 golden 各 4/4；MPI 域分解主矩阵 68/68。NHC/BDP 覆盖短程、错误输入和 24 个新作业重启。[短程基线](validation/baseline-results.md) · [恒温器](validation/thermostat-validation.md#l20-thermostats-20261120) |
-| 两套 NPT 历史统计核对 | 当日核对了 2026-11-04 的 G-B（216 原子碳全量复制）和 2026-11-16 的 DN4（5,760 原子碳指定配置）。后者含 152 条链和 151 个注册区间，未在 L20 重跑或重算。两项分别通过各自范围，均限于单节点、300 K、0 GPa、各向同性正交全周期盒。[G-B](validation/npt-validation.md#npt-scr-confirmation-20261104) · [DN4](validation/domain-npt-validation.md#dn4-final-20261116) |
-| 碳、水和铜短程 | 各材料分别比较单卡与四卡局部的 SCR、Berendsen，六组逐步 thermo 对照通过。额外的四卡默认输入使用全量复制。[条件与结果](performance/npt-benchmarks.md#目前有哪些实测) |
-| GPUMD-WPE 单卡 | 官方 v1.0.0 在三个模型和两种控压器上完成短程运行；另完成三个相同快照的逐原子量对照。[引擎身份和最大绝对差](performance/npt-benchmarks.md#gpumd-wpe-基线的实机检查) |
-| 原生构建 | 从 `0e8360f` 干净副本完成 Release/sm_89 CMake 构建，44 项 CTest、单卡和四卡环境探针通过。单卡碳示例写出 7 行科学数据，以及轨迹和 restart。[复现步骤](../operations/deployment.md) |
+先按工单 01 → 02 → 03 完成功能开发与代码封板，随后在唯一封板二进制上一次性执行工单 04（CTest/golden/4 卡 nightly）、05（C5 力场系综矩阵）、06（10–20 GPU·h 代表性 NPT 性能评估）与 07（构建指南、示例与 V1.0 交付）。
