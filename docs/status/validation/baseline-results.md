@@ -84,3 +84,18 @@ python3 tests/long_nve/run_long_nve.py --candidate "$candidate" --reference "$re
 ctest --test-dir "$build" --output-on-failure
 python3 tests/baseline/run_baselines.py --candidate "$build/dmg-md" --device 0 --keep-work
 ```
+
+<a id="l20-restart-velocity-20261210"></a>
+## 2026-12-10 碳体系单卡写出与四卡续算
+
+L20 上的 24,576 原子碳体系使用种子 0。DMG-MD 以 HostStaged 单卡运行 5,000 步，写出自己的重启文件，再以四卡读回并续算 5,000 步。普通 GPUMD 5.9.1（`11ba6fb`）读回自己写出的文件。按冻结清单比较续算边界及其后 50 个能量采样点。两次 DMG-MD 运行使用相同的初态、势、参考和漂移上限。[重启速度换算](../../standards/compatibility-matrix.md#63-restartxyz)
+
+| 对照量 | 修复前 | 修复后 |
+| --- | ---: | ---: |
+| 单卡重启文件与 GPUMD 逐字节相同 | 否 | 是 |
+| 每原子总能量与 GPUMD 不同的采样点 | 20/51 | 0/51 |
+| 能量漂移绝对斜率，eV/(原子·fs) | 2.393804 × 10⁻¹¹ | 1.187754 × 10⁻¹¹ |
+
+GPUMD 的斜率为 1.187754 × 10⁻¹¹，原验收上限为 1.484693 × 10⁻¹¹ eV/(原子·fs)。修复后的候选通过本例、4/4 个单卡短程 golden、7/7 个 smoke 配置及当前构建注册的 33/33 项 CTest，跳过 0 项。短程 golden 中重启速度的最大绝对差为 0。
+
+受验代码基于 `2ba4820`，候选程序 SHA-256 为 `1167b976d68c2c7771f6fb26583463d8c8bf7bea20f24a30ddb7cb52495d11de`。原始结果保存在 L20 的 `~/DMG-MD-Project/scratch/ticket20-restart-20261210/`。其中 `red.json` 和 `green.json` 记录两次定向复验，`logs/preflight.json` 记录参考和模型身份，`smoke/report.json` 和 `logs/ctest.log` 记录其余已通过的回归。完整四卡矩阵由[工单 20](../../../.scratch/v1-release-implementation/issues/20-long-nightly-four-gpu.md)单独登记。

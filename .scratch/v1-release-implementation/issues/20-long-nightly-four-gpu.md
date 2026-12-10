@@ -29,3 +29,5 @@ Blocked by: 04
 2026-12-03，已核验 04 交接的 13 份文件及三个 profile 的 90 项模型哈希。确认新旧 golden 各 20 个文件的注册身份，15 个逐字节相同。旧校准和 golden 保留原位。11:26 左右，独占四张 L20 启动 10,000 步 nightly，种子 0，P1/P2/P4、双后端。实测候选 SHA-256 为 `5e9cafceae145894f2f86717e088bd768c311f0585bef1a44e630c4bcac924a2`。独立日志、检查点和归档清单在 `~/DMG-MD-Project/scratch/ticket20-nightly-20261203/`。
 
 2026-12-03，nightly 在碳体系 HostStaged 单卡到四卡重启的能量漂移斜率绝对值处退出，候选 2.393804 × 10⁻¹¹、GPUMD 非劣上限 1.484693 × 10⁻¹¹ eV/(原子·fs)。该直接比较按冻结清单保留失败判定。工单 09 的 L20 方案 C 仅修订三材料 SCR 验收。日志与检查点留在本单证据目录。
+
+2026-12-10，维护者确认重启速度写出修复。L20 重现了上条记录的碳体系失败。换算顺序与冻结参考对齐后，单卡重启文件与 GPUMD 字节一致，四卡续算的 51 个能量点全部一致，漂移通过原上限。单卡 golden 4/4、smoke 7/7、CTest 33/33 通过。四卡 10,000 步 nightly 于北京时间 10:54 启动，待矩阵完整结果后逐项验收。源码工作树为 `~/DMG-MD-Project/scratch/ticket20-restart-20261210/src`，分支为 `work/ticket20-restart`。该作业仍从这棵树读取脚本，作业结束并确认续跑需求后清理。原始结果在同级 `nightly/`。[重启修复验证记录](../../../docs/status/validation/baseline-results.md#l20-restart-velocity-20261210)

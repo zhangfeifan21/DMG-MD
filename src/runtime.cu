@@ -1287,13 +1287,15 @@ void write_restart(
     std::fprintf(file, "Properties=species:S:1:pos:R:3:mass:R:1:vel:R:3:group:I:%zu\n",
                  identity.group_labels.size());
   }
+  // Match GPUMD dump_restart rounding before the 17-digit velocity is serialized.
+  const double natural_to_A_per_fs = 1.0 / TIME_UNIT_CONVERSION;
   for (const std::size_t atom : order) {
     std::fprintf(file, "%s %.17g %.17g %.17g %.17g %.17g %.17g %.17g ", identity.species[atom].c_str(),
                  snapshot.position[atom], snapshot.position[stride + atom],
                  snapshot.position[2 * stride + atom], identity.mass[atom],
-                 snapshot.velocity[atom] / TIME_UNIT_CONVERSION,
-                 snapshot.velocity[stride + atom] / TIME_UNIT_CONVERSION,
-                 snapshot.velocity[2 * stride + atom] / TIME_UNIT_CONVERSION);
+                 snapshot.velocity[atom] * natural_to_A_per_fs,
+                 snapshot.velocity[stride + atom] * natural_to_A_per_fs,
+                 snapshot.velocity[2 * stride + atom] * natural_to_A_per_fs);
     for (const auto& labels : identity.group_labels) std::fprintf(file, "%d ", labels[atom]);
     std::fprintf(file, "\n");
   }

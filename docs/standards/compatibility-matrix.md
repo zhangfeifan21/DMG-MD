@@ -218,7 +218,7 @@ NHC、BDP 和两种 NPT 在写科学数据前预检整份输入。分区、重�
   `src/measure/dump_restart.cu` 一致。历史短程 golden 的旧格式为 `%g`。
 - 无 group 时使用 `species:S:1:pos:R:3:mass:R:1:vel:R:3`。
 - 有 group 时追加 `:group:I:M` 并输出每种 grouping method 的 label。
-- 速度从内部单位除以 10.18051，单位为 Å/fs。
+- 写出重启速度时，先以双精度计算换算因子 `1.0 / 10.18051`，再将三个速度分量各乘以该因子，得到 Å/fs。这个运算顺序与 GPUMD 5.9.1 的 `dump_restart` 一致。[单卡写出、四卡续算的验证](../status/validation/baseline-results.md#l20-restart-velocity-20261210)
 - time、force、PE、virial、unwrapped position、charge、显式 global ID 及控制器/RNG 状态均未存盘。
 
 将 `restart.xyz` 用作新的 `model.xyz` 可以在另一 rank 数下从保存的字段启动。此操作需要
@@ -237,7 +237,7 @@ NHC、BDP 和两种 NPT 在写科学数据前预检整份输入。分区、重�
 | --- | --- | --- |
 | length/cutoff | Å | Å |
 | time/timestep | fs | 除 `10.18051` |
-| velocity | Å/fs | 输入乘、输出除 `10.18051` |
+| velocity | Å/fs | 输入乘以 `10.18051`。常规 XYZ 输出除以该常数，重启输出乘以预先计算的双精度倒数 |
 | temperature | K | K，`kB=8.617343e-5 eV/K` |
 | mass | amu | 与内部自然时间单位配套使用 |
 | energy | eV | eV |
