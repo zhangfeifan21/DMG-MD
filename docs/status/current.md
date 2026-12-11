@@ -1,6 +1,6 @@
 # DMG-MD 当前状态
 
-更新日期：2026-12-11 · V1.0 冲刺工单 01–07 已全部实施并验证完成，待维护者确认后打 `v1.0.0` tag。[V1.0.0 发布说明](../releases/v1.0.0.md) · [工单索引](../../.scratch/v1-release-implementation/spec.md)
+更新日期：2026-12-11 · V1.0 冲刺工单 01–07 已全部实施并验证完成，已合并 `main` 并标记 `v0.0.1` tag。[v0.0.1 发布说明](../releases/v0.0.1.md) · [工单索引](../../.scratch/v1-release-implementation/spec.md)
 
 ## 当前能力与边界
 
@@ -19,4 +19,4 @@
 | 单卡 LJ / EAM/alloy 数值验收（工单 01/02） | 对照 GPUMD 5.9.1：LJ 静态/NVE/缩盒 `0.000e+00` 一致；EAM/alloy 纯 Cu/CuNi 及邻居恰满/溢出全部通过 | `tests/classical/run_lj_validation.py` · `tests/classical/run_eam_alloy_validation.py` |
 | 力场与系综支持矩阵（工单 05） | LJ/EAM × 6 系综 + restart（12/12）、传统势多卡拒绝（2/2）、NEP4/ZBL 抽检（8/8）共 22/22 通过 | `.scratch/v1-release-implementation/issues/05-force-ensemble-matrix.md` |
 | 三材料代表性 NPT 性能（工单 06） | 碳/水/铜 × 四引擎 × P=1/2/4 共 51 格 × 3 次重复全部通过（~8–10 GPU·h） | [V1.0 性能报告](performance/v1.0-representative-npt-report.md) |
-| 干净目录复建与三势示例（工单 07） | 新目录从零编译、`--version`、`--probe-mpi-environment` 与 NEP4/LJ/EAM 三示例全部通过 | [V1.0.0 发布说明](../releases/v1.0.0.md) |
+| 干净目录复建与三势示例（工单 07） | 新目录从零编译、`--version`、`--probe-mpi-environment` 与 NEP4/LJ/EAM 三示例全部通过 | [v0.0.1 发布说明](../releases/v0.0.1.md) |

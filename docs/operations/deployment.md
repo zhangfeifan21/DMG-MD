@@ -86,7 +86,7 @@ CUDA_VISIBLE_DEVICES=0,1 mpirun --bind-to none -np 2 "$app" > run.log 2>&1
 grep -E '^DMGMD_DOMAIN(_NPT)? ' run.log
 ```
 
-预期日志包含 `DMGMD_DOMAIN mode=local-domain` 与 `DMGMD_DOMAIN_NPT mode=affine`。如需内部对照全量复制，可显式设置 `DMGMD_DOMAIN_NPT=off` 或 `DMGMD_FORCE_REPLICATED_FULL=1`。完整支持矩阵与已知限制见 [V1.0.0 发布说明](../releases/v1.0.0.md)。
+预期日志包含 `DMGMD_DOMAIN mode=local-domain` 与 `DMGMD_DOMAIN_NPT mode=affine`。如需内部对照全量复制，可显式设置 `DMGMD_DOMAIN_NPT=off` 或 `DMGMD_FORCE_REPLICATED_FULL=1`。完整支持矩阵与已知限制见 [v0.0.1 发布说明](../releases/v0.0.1.md)。
 
 ## 构建或运行失败时
 

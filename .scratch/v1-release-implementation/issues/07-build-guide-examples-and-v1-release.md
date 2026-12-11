@@ -22,4 +22,4 @@ Blocked by: 04, 05, 06
 
 - 2026-12-11: 新增 `examples/nep4_carbon/` 与 `examples/README.md`（与工单 01/02 的 `examples/lj_ar/`、`examples/eam_alloy_cuni/` 共同构成三类势开箱示例）。
 - 2026-12-11: 在全新目录 `~/DMG-MD-Project/scratch/ticket07-clean-rebuild-20261211` 完成从零 CMake 编译（Release, `sm_89`）、`--version`、2 卡 `--probe-mpi-environment` 与三类示例（NEP4 P=1/2、LJ P=1、EAM/alloy P=1）实测全部通过。
-- 2026-12-11: 撰写 `docs/releases/v1.0.0.md`，同步更新 `README.md`、`docs/operations/deployment.md` 与 `docs/status/current.md`，并在本地协调目录生成完整冲刺验收报告。待维护者确认后执行合并/打 `v1.0.0` tag。
+- 2026-12-11: 撰写 `docs/releases/v0.0.1.md`，同步更新 `README.md`、`docs/operations/deployment.md` 与 `docs/status/current.md`，并在本地协调目录生成完整冲刺验收报告。按维护者确认执行合并并打 `v0.0.1` tag。
