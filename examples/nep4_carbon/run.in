@@ -1,0 +1,7 @@
+potential nep_C.txt
+velocity 300
+time_step 1.0
+ensemble npt_scr 300 300 40 0 425 1000
+dump_thermo 10
+dump_restart 50
+run 50

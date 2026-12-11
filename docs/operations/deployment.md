@@ -71,21 +71,22 @@ ls initial.xyz trajectory.xyz restart.xyz
 
 预期有 7 行 thermo 数值数据，并生成初始力、轨迹和重启文件。自己的作业同样在包含 `model.xyz`、`run.in` 和输入所指定势文件的目录中启动。
 
-## 4. 检查多卡实验作业的实际分区
+## 4. 三类势示例与多卡默认局部 NPT
 
-在已获分配的单节点四卡上，先在仓库执行设备自检。在具备条带宽度的各向同性正交全周期 NEP 作业目录运行下一条命令。上面的八原子示例只用于单卡自检。
+仓库 `examples/` 目录提供三类势的开箱示例（详见 [`examples/README.md`](../../examples/README.md)）：
+- `examples/nep4_carbon/`：4,608 原子金刚石碳（支持单卡与 2 卡局部域分解 NPT）
+- `examples/lj_ar/`：256 原子 FCC Ar（仅单卡）
+- `examples/eam_alloy_cuni/`：256 原子 FCC CuNi（仅单卡）
+
+V1.0 默认对合格的多卡 NEP/NEP-ZBL NPT 作业自动启用局部域分解（`affine` 策略），无需设置 `DMGMD_DOMAIN_NPT`；对失格小盒或仅单卡势（`lj` / `eam/alloy`）会在首步和科学输出前集体非零退出并给出单卡重跑指引：
 
 ```bash
-(cd "$repo" && python3 tests/mpi/check_environment.py --candidate ./build/dmg-md --devices 0,1,2,3 --ranks 4)
-# 在含大盒 NPT 输入的作业目录执行
-CUDA_VISIBLE_DEVICES=0,1,2,3 DMGMD_DOMAIN_NPT=affine DMGMD_COMM_BACKEND=HostStaged \
-  mpiexec -n 4 "$app" > run.log 2>&1
+# 2 卡或 4 卡局部 NPT（默认自动进入 local-domain + affine）
+CUDA_VISIBLE_DEVICES=0,1 mpirun --bind-to none -np 2 "$app" > run.log 2>&1
 grep -E '^DMGMD_DOMAIN(_NPT)? ' run.log
 ```
 
-实际局部 NPT 需要日志同时包含 `DMGMD_DOMAIN mode=local-domain` 和 `DMGMD_DOMAIN_NPT mode=affine`。若看到 `replicated-full-fallback`，此次作业选择了全量复制。改用单卡，或减少进程后重新检查分区。
-
-不显式开启局部 NPT 时，默认路径打印 `mode=replicated-full reason=npt-replicated-only`。待实现的生产入口将让不合格的多卡请求在积分和科学输出前一致退出，给出单卡重跑命令；只有更少卡数已通过检查时才推荐该卡数。[实现导读](../reference/multi-gpu-implementation.md) · [试用状态](../status/performance/npt-benchmarks.md)
+预期日志包含 `DMGMD_DOMAIN mode=local-domain` 与 `DMGMD_DOMAIN_NPT mode=affine`。如需内部对照全量复制，可显式设置 `DMGMD_DOMAIN_NPT=off` 或 `DMGMD_FORCE_REPLICATED_FULL=1`。完整支持矩阵与已知限制见 [V1.0.0 发布说明](../releases/v1.0.0.md)。
 
 ## 构建或运行失败时
 

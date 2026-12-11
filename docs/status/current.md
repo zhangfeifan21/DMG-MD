@@ -1,28 +1,22 @@
 # DMG-MD 当前状态
 
-更新日期：2026-12-10 · V1.0 尚未发布，当前处于功能封板前的最后冲刺阶段。[V1.0 冲刺路线](../plans/dmg-md-v1.0-progress.md) · [工单索引](../../.scratch/v1-release-implementation/spec.md)
+更新日期：2026-12-11 · V1.0 冲刺工单 01–07 已全部实施并验证完成，待维护者确认后打 `v1.0.0` tag。[V1.0.0 发布说明](../releases/v1.0.0.md) · [工单索引](../../.scratch/v1-release-implementation/spec.md)
 
 ## 当前能力与边界
 
-- **已具备能力**：
-  - NEP4、NEP4-ZBL 的单卡与单节点多卡局部域分解（NVE、NVT Berendsen/NHC/BDP、显式局部 NPT Berendsen/SCR）。
-  - 生产多卡资格检查、显式局部变盒与跨 1/2/4 卡重启（重启速度换算已于 `52c56e4` 对齐 GPUMD 5.9.1）。
-  - 统一势输入/诊断框架（C0/C1）与正式 CLI、版本及 GPU/MPI 探针（D1）。
-- **待合入的 V1.0 功能**：
-  - 单卡 LJ（工单 01）、单卡 EAM/alloy（工单 02）。
-  - 多卡 NPT 默认局部策略合入（工单 03；当前未设置 `DMGMD_DOMAIN_NPT` 时默认仍为全量复制）。
+- **已交付的 V1.0 能力**（封板基线 `83a97fe`，分支 `v1-release-sprint`）：
+  - NEP4、NEP4-ZBL 的单卡与单节点多卡局部域分解（NVE、NVT Berendsen/NHC/BDP、NPT Berendsen/SCR）；多卡 NPT 默认启用 `affine` 局部策略，失格输入在首步前集体非零退出。
+  - 单卡 LJ 势（`lj`，支持多元素对与缩盒邻表更新）与单卡 EAM/alloy 势（`eam/alloy`，支持纯 Cu / CuNi 与邻居溢出前报错退出）；多卡请求传统势在首步前集体拒绝。
+  - 正式 CLI（`--help`、`--version`、`--probe-mpi-environment`）、原生构建指南与三类势开箱示例（`examples/`）。
+- **已知限制与 V1.x 范围**：
+  - 公开水 SCR 统计按有限样本记录；单卡 NEP 内核升级、计算-通信重叠、八卡/跨节点验收、100,000 步 release 矩阵及公开发行许可审计留待 V1.x。
 
-## 已确认的验证基线
+## 已确认的 V1.0 最终验证基线
 
-| 项目 | 当前结论 | 证据位置 |
+| 项目 | 结论 | 证据位置 |
 | --- | --- | --- |
-| 数值参考 | 长短程统一锁定普通 GPUMD 5.9.1（`11ba6fb`），单卡 100 步 smoke 7/7 通过 | [基线记录](validation/baseline-results.md#l20-smoke-20261127) |
-| 重启速度修复 | 单卡重启文件与 GPUMD 字节一致，单卡到四卡续算通过漂移上限；CTest、golden 通过 | [重启验证](validation/baseline-results.md#l20-restart-velocity-20261210) |
-| 三材料冻结输入 | 公开碳、水、FCC 铜百万原子起点完成四引擎静态终验与短程重放 | [输入说明](../../tests/npt/public_inputs/README.md) · [终验](validation/npt-validation.md#public-inputs-20261127) |
-| 显式局部 NPT 回归 | 双卡、四卡变盒、失格退出与 1/2/4 卡六方向重启 64/64 通过 | [局部 NPT 回归](validation/domain-npt-validation.md#local-box-restart-20261127) |
-| 三材料 SCR 科学验收（已收口） | 碳、铜代表盒 24/24 项均值等效全部通过；水已测均温/均压通过、平均体积偏差小但有限样本下置信区间未收紧，记为已知限制不再追加长链 | [三材料判定](validation/npt-validation.md#scr-three-material-20261209) |
-| 外部引擎先导 | 普通 GPUMD、LAMMPS/KOKKOS/NEP、GPUMD-WPE 的 NPT 先导与 32 步 NVE 一致性核验完成 | [NPT 对标](performance/npt-benchmarks.md) |
-
-## 下一步
-
-先按工单 01 → 02 → 03 完成功能开发与代码封板，随后在唯一封板二进制上一次性执行工单 04（CTest/golden/4 卡 nightly）、05（C5 力场系综矩阵）、06（10–20 GPU·h 代表性 NPT 性能评估）与 07（构建指南、示例与 V1.0 交付）。
+| 基础与 4 卡长程回归（工单 04） | CTest 34/34、单卡 golden 4/4、4 卡 `long_nve` `nightly` 42/42 配置全部通过（参考 GPUMD 5.9.1 `11ba6fb`） | `.scratch/v1-release-implementation/issues/04-regression-and-4gpu-nightly.md` |
+| 单卡 LJ / EAM/alloy 数值验收（工单 01/02） | 对照 GPUMD 5.9.1：LJ 静态/NVE/缩盒 `0.000e+00` 一致；EAM/alloy 纯 Cu/CuNi 及邻居恰满/溢出全部通过 | `tests/classical/run_lj_validation.py` · `tests/classical/run_eam_alloy_validation.py` |
+| 力场与系综支持矩阵（工单 05） | LJ/EAM × 6 系综 + restart（12/12）、传统势多卡拒绝（2/2）、NEP4/ZBL 抽检（8/8）共 22/22 通过 | `.scratch/v1-release-implementation/issues/05-force-ensemble-matrix.md` |
+| 三材料代表性 NPT 性能（工单 06） | 碳/水/铜 × 四引擎 × P=1/2/4 共 51 格 × 3 次重复全部通过（~8–10 GPU·h） | [V1.0 性能报告](performance/v1.0-representative-npt-report.md) |
+| 干净目录复建与三势示例（工单 07） | 新目录从零编译、`--version`、`--probe-mpi-environment` 与 NEP4/LJ/EAM 三示例全部通过 | [V1.0.0 发布说明](../releases/v1.0.0.md) |
